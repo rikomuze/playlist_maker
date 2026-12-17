@@ -238,6 +238,14 @@ textarea:focus{background-color:rgba(255,226,122,.12)}
 .linkbox{display:flex;gap:8px;align-items:flex-end}
 .linkbox input{font-size:14px;color:var(--mute)}
 .sharefig{margin:0}.sharefig img{display:block;width:100%;height:auto;border-radius:6px;box-shadow:0 8px 18px -10px rgba(40,20,0,.6)}
+.share{gap:14px}
+#shareBtn{min-height:54px;font-size:17px}
+.sublinks{display:flex;justify-content:center;flex-wrap:wrap;gap:4px 18px}
+.sublinks button,.sublinks a{font-size:14px;font-weight:700;color:var(--mute);text-decoration:underline;text-underline-offset:3px;min-height:44px;display:inline-flex;align-items:center;padding:0 2px;background:none;cursor:pointer}
+#link:not([hidden]){font-size:14px}
+.modal .x{position:absolute;top:10px;right:10px;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;color:var(--mute)}
+.modal .x svg{width:20px;height:20px}
+@media(hover:hover) and (pointer:fine){.sublinks button:hover,.sublinks a:hover{color:var(--ink)}.modal .x:hover{background:rgba(42,29,18,.08)}}
 .share .row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .pill.ghost2{background:#efe5d3;color:var(--ink);box-shadow:none}
 </style>
@@ -251,16 +259,15 @@ textarea:focus{background-color:rgba(255,226,122,.12)}
     <p class="st num" id="bst"></p>
     <div class="share" id="share" hidden>
       <figure class="sharefig" id="shareFig" hidden><img id="shareImg" alt="シェア用の画像（ケースに入ったディスクと曲目）"></figure>
-      <button class="pill" id="shareImgBtn" type="button" hidden>画像つきでシェア</button>
-      <a class="pill ghost2" id="saveImg" download="tracks-for-you.png" hidden>画像を保存</a>
-      <div class="linkbox"><label class="sr" for="link">贈るリンク</label><input id="link" readonly><button class="pill" id="copy" type="button">コピー</button></div>
-      <div class="row2">
-        <a class="pill ghost2" id="toX" target="_blank" rel="noopener">Xで贈る</a>
-        <a class="pill ghost2" id="toLine" target="_blank" rel="noopener">LINEで贈る</a>
+      <button class="pill" id="shareBtn" type="button">画像つきでシェア</button>
+      <div class="sublinks">
+        <button type="button" id="copy">コピー</button>
+        <a id="openGift">受け取り画面を見る</a>
       </div>
-      <a class="pill" id="openGift">受け取り画面を見る</a>
-      <button class="pill ghost2" id="closeBurn" type="button">編集に戻る</button>
+      <input id="link" readonly hidden aria-label="贈るリンク">
     </div>
+    <button class="x" id="closeBurn" type="button" aria-label="編集に戻る" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+  </div>
   </div>
 </div>
 
@@ -879,19 +886,20 @@ window.tfyShareImage=makeShareImage;
 let shareFile=null,shareText='';
 function prepareShareImage(data,msg,url){
   shareFile=null;shareText=msg+'\n'+url;
-  ['shareFig','shareImgBtn','saveImg'].forEach(id=>$(id).hidden=true);
+  $('shareFig').hidden=true;
   makeShareImage({m:data.m,title:data.t,to:data.to,fr:data.fr,date:data.d,pen:PENS[data.c]?.[0],body:BODIES[data.c],tracks:window.tfyTracks||[]}).then(blob=>{
     shareFile=new File([blob],'tracks-for-you.png',{type:'image/png'});
-    const u=URL.createObjectURL(blob);$('shareImg').src=u;$('saveImg').href=u;
+    const u=URL.createObjectURL(blob);$('shareImg').src=u;
     $('shareFig').hidden=false;
-    const canFiles=!!(navigator.canShare&&navigator.canShare({files:[shareFile]}));
-    $('shareImgBtn').hidden=!canFiles;$('saveImg').hidden=canFiles;
   }).catch(()=>{});
 }
+let shareX='';
+/* シェアは1つのボタンに：画像つき共有 → 文章だけの共有 → Xの投稿画面、の順に使えるものを使う */
 document.addEventListener('click',e=>{
-  if(e.target.closest('#shareImgBtn')&&shareFile){
-    navigator.share({files:[shareFile],text:shareText}).catch(()=>{});
-  }
+  if(!e.target.closest('#shareBtn'))return;
+  if(shareFile&&navigator.canShare&&navigator.canShare({files:[shareFile]}))navigator.share({files:[shareFile],text:shareText}).catch(()=>{});
+  else if(navigator.share)navigator.share({text:shareText}).catch(()=>{});
+  else if(shareX)window.open(shareX,'_blank','noopener');
 });
 
 /* =====================================================
@@ -1191,7 +1199,7 @@ function initMake(){
     window.tfyTracks=S.tracks.map(t=>({name:t.name,artist:t.artist}));
     const data={s:'dz',m:S.m,t:clip($('title').value,30),to:clip($('to').value,20),fr:clip($('fr').value,20),msg:clip($('msg').value,300),c:S.c,d:today(),i:S.tracks.map(t=>t.id)};
     const url=location.origin+location.pathname+'?g='+enc(data);
-    const M=$('burnModal');M.removeAttribute('data-closed');M.inert=false;$('make').inert=true;document.querySelector('header').inert=true;M.focus();$('share').hidden=true;$('bt').textContent='リンクを作成中…';
+    const M=$('burnModal');M.removeAttribute('data-closed');M.inert=false;$('make').inert=true;document.querySelector('header').inert=true;M.focus();$('share').hidden=true;$('closeBurn').hidden=true;$('link').hidden=true;$('bt').textContent='リンクを作成中…';
     $('dye').classList.remove('paused');ctx();humStart();
     const total=matchMedia('(prefers-reduced-motion:reduce)').matches?1:680,t0=performance.now(),dye=$('dye'),bar=$('prog');
     const step=now=>{
@@ -1208,13 +1216,12 @@ function initMake(){
       $('link').value=url;
       const msg=`「${data.t||'プレイリスト'}」を作ったよ`;
       prepareShareImage(data,msg,url);
-      $('toX').href='https://twitter.com/intent/tweet?text='+encodeURIComponent(msg)+'&url='+encodeURIComponent(url);
-      $('toLine').href='https://line.me/R/share?text='+encodeURIComponent(msg+'\n'+url);
+      shareX='https://twitter.com/intent/tweet?text='+encodeURIComponent(msg)+'&url='+encodeURIComponent(url);
       $('openGift').href=url;
-      $('share').hidden=false;burning=false;$('copy').focus();
+      $('share').hidden=false;$('closeBurn').hidden=false;burning=false;$('shareBtn').focus();
     }
   };
-  $('copy').onclick=async()=>{try{await navigator.clipboard.writeText($('link').value);toast('リンクをコピーしました')}catch(e){$('link').select();toast('長押しでコピーしてください')}};
+  $('copy').onclick=async()=>{try{await navigator.clipboard.writeText($('link').value);toast('リンクをコピーしました')}catch(e){$('link').hidden=false;$('link').select();toast('長押しでコピーしてください')}};
   $('link').onclick=e=>e.target.select();
   const closeBurn=()=>{if(burning||$('burnModal').inert)return;$('burnModal').inert=true;$('make').inert=false;document.querySelector('header').inert=false;$('burnModal').setAttribute('data-closed','');$('burn').focus()};
   $('closeBurn').onclick=closeBurn;
