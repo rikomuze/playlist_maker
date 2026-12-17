@@ -294,6 +294,12 @@ textarea:focus{background-color:rgba(255,226,122,.12)}
 .to-line{font:600 clamp(22px,4vw,30px)/1.3 var(--hand);color:var(--cream);text-shadow:0 1px 3px rgba(40,20,0,.3);justify-self:start;grid-column:1/-1;overflow-wrap:anywhere}
 .side{display:grid;gap:34px;width:100%;max-width:460px}
 .letterbox{display:grid}
+/* 開封したとき最初に1回だけ出る手紙 */
+.letterpop{width:min(440px,100%);display:grid;gap:18px;justify-items:center;
+  transition:transform 450ms var(--ease-out),opacity 450ms var(--ease-out)}
+.letterpop .letter{width:100%;max-height:calc(100dvh - 140px);overflow:auto}
+.scrim[data-closed] .letterpop{transform:translateY(40px) scale(.96);opacity:0}
+.lm-from{margin:0 0 6px;font:600 15px/1.4 var(--ui);color:var(--mute)}
 /* 小さな封筒：タップで手紙がひらく */
 .minienv{position:relative;width:100%;min-height:150px;background:var(--kraft);color:var(--ink);transform:rotate(1deg);box-shadow:var(--shadow);
   display:grid;align-content:end;justify-items:center;gap:2px;padding:14px 20px;text-align:center;overflow:hidden;
@@ -360,6 +366,15 @@ textarea:focus{background-color:rgba(255,226,122,.12)}
 .endnote .lead{font:16px/1.6 var(--hand);opacity:1}
 </style>
 <section id="gift" hidden>
+  <div class="scrim" id="letterModal" data-closed inert role="dialog" aria-modal="true" aria-labelledby="lmTitle">
+    <div class="letterpop">
+      <div class="paper letter"><span class="tape" aria-hidden="true"></span>
+        <p class="lm-from" id="lmTitle"></p>
+        <p class="msg" id="lmMsg"></p><div class="sig" id="lmSig"></div>
+      </div>
+      <button class="pill light" id="lmClose" type="button">閉じて聴く</button>
+    </div>
+  </div>
   <div class="closed" id="closed">
     <div class="envelope" id="env"><span class="from" id="efrom"></span><span class="seal" aria-hidden="true"></span><span class="addr" id="eaddr"></span></div>
     
@@ -771,7 +786,8 @@ function initGift(code){
   $('gto').textContent=[to,fr].filter(Boolean).join('　')||'あなたへのおくりもの';
   $('gmsg').textContent=msg;$('gsig').textContent=fr;$('gsig').style.setProperty('--pen',pen);
   if(!msg)$('letterbox').hidden=true;
-  $('lwho').textContent=fr?fr+'からの手紙':'手紙が入っています';
+  const fromLine=fr?(/(より|から)$/.test(fr)?fr+'の手紙':fr+'からの手紙'):'手紙';
+  $('lwho').textContent=fr?fromLine:'手紙が入っています';
   /* 手紙はタップしてひらく（めったにない操作なので、紙が開く動きを付ける） */
   const openLetter=()=>{
     if(!$('gletter').hidden)return;
@@ -800,7 +816,21 @@ function initGift(code){
       $('closed').hidden=true;$('opened').hidden=false;if(tracks.length)$('dock').hidden=false;
       requestAnimationFrame(()=>requestAnimationFrame(()=>{$('opened').classList.remove('pre');$('dock').classList.remove('pre')}));
     },300);
+    if(msg&&!seen())setTimeout(showLetter,1100);
   };
+  const seenKey='tfy-letter-'+code.slice(-32);
+  const seen=()=>{try{return localStorage.getItem(seenKey)==='1'}catch(e){return false}};
+  function showLetter(){
+    $('lmTitle').textContent=fromLine;
+    $('lmMsg').textContent=msg;$('lmSig').textContent=fr;$('lmSig').style.setProperty('--pen',pen);
+    const M=$('letterModal');M.removeAttribute('inert');M.removeAttribute('data-closed');blip(520,.06);
+    setTimeout(()=>$('lmClose').focus(),50);
+    try{localStorage.setItem(seenKey,'1')}catch(e){}
+  }
+  function hideLetter(){const M=$('letterModal');if(M.hasAttribute('data-closed'))return;M.setAttribute('data-closed','');M.setAttribute('inert','')}
+  $('lmClose').onclick=hideLetter;
+  $('letterModal').onclick=e=>{if(e.target===$('letterModal'))hideLetter()};
+  document.addEventListener('keydown',e=>{if(e.key==='Escape')hideLetter()});
 
   function render(){
     if(!tracks.length){$('gdevice').innerHTML='<div class="paper gerr"><span class="tape" aria-hidden="true"></span><h2>曲を読み込めませんでした</h2><p>通信状況を確かめて、ページを読み込み直してみてください。</p></div>';$('glist').closest('.paper').hidden=true;return}
