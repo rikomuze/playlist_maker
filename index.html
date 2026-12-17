@@ -7,7 +7,7 @@
 <title>tracks for you</title>
 <meta name="description" content="プレイリストに手紙を添えてリンクで共有できます。各曲30秒の試聴に対応。">
 <meta property="og:title" content="tracks for you">
-<meta property="og:description" content="曲を焼いて、手紙を添えて、手渡そう。曲と手紙をリンクで贈れます。">
+<meta property="og:description" content="好きな曲を送る">
 <meta property="og:type" content="website">
 <meta property="og:image" content="https://rikomuze.github.io/playlist_maker/og.png">
 <meta property="og:image:width" content="1200">
@@ -830,7 +830,7 @@ function lines(x,t,w,max){const a=Array.from(String(t||'')),out=[];let cur='';fo
 async function makeShareImage(o){
   const HAND='"Klee One","Hiragino Maru Gothic ProN","Noto Sans CJK JP",sans-serif',UI='"Zen Kaku Gothic New","Hiragino Sans","Noto Sans CJK JP",sans-serif';
   // Webフォントは使う文字の分だけ読み込まれるので、描く文字をすべて渡して先に読み込んでおく
-  const text=['tracks for you 曲目ほか曲を焼いて、手紙を添えて、手渡そう。0123456789.…　',o.title,o.to,o.fr,o.date,...(o.tracks||[]).map(t=>t.name+t.artist)].join('');
+  const text=['tracks for you 曲目ほか好きな曲を送る0123456789.…　',o.title,o.to,o.fr,o.date,...(o.tracks||[]).map(t=>t.name+t.artist)].join('');
   try{await Promise.race([Promise.all(['600 40px "Klee One"','400 26px "Klee One"','400 18px "Zen Kaku Gothic New"'].map(f=>document.fonts.load(f,text))),new Promise(r=>setTimeout(r,2500))])}catch(e){}
   const c=document.createElement('canvas');c.width=1200;c.height=630;const x=c.getContext('2d');
   // 木の机
@@ -873,7 +873,7 @@ async function makeShareImage(o){
   x.fillStyle='rgba(255,214,120,.85)';x.save();x.translate(0,-235);x.rotate(-3*Math.PI/180);x.fillRect(-60,-16,120,32);x.restore();
   x.textAlign='left';x.fillStyle='#2a1d12';
   if(o.og){
-    x.font='600 50px '+HAND;['曲を焼いて、','手紙を添えて、','手渡そう。'].forEach((l,i)=>x.fillText(l,-215,-80+i*80));
+    x.font='600 60px '+HAND;x.textAlign='center';x.fillText('好きな曲を送る',0,20);
   }else{
     x.font='600 32px '+HAND;x.fillText('曲目',-225,-170);
     x.fillStyle='#c9b79c';x.fillRect(-225,-152,450,2);
