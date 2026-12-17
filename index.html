@@ -467,7 +467,8 @@ header{max-width:1140px;padding:24px 32px 10px}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}button:active:not(:disabled){transform:none}}
 .count{float:right;line-height:1.6}
 .note{display:grid;grid-template-columns:1fr auto;align-items:center}
-.note h2,.search,#results{grid-column:1/-1}
+.note h2,.search,#results,.note>.credit{grid-column:1/-1}
+.note #shint{grid-column:1}
 #fold{position:static;margin-top:4px}
 #shint{padding:0;min-height:0;margin:4px 0 0}
 #shint:not(:empty){min-height:44px;display:flex;align-items:center}
@@ -827,7 +828,8 @@ function initMake(){
   const cache=new Map();
   function catalog(url){
     if(cache.has(url))return cache.get(url);
-    const result=jsonp('https://itunes.apple.com/'+url)
+    const get=()=>jsonp('https://itunes.apple.com/'+url);
+    const result=get().catch(()=>new Promise(r=>setTimeout(r,900)).then(get))
       .then(d=>(d.results||[]).filter(r=>r.trackId&&r.kind==='song'))
       .catch(e=>{cache.delete(url);throw e});
     if(cache.size>=12)cache.delete(cache.keys().next().value);
@@ -893,7 +895,16 @@ function initMake(){
       allResults=combine(k,local,extra,artist);
       $('refine').hidden=allResults.length<10;
       showMatches();
-    }catch(e){if(my===qSeq)$('shint').textContent='検索できませんでした。再度お試しください。'}
+    }catch(e){
+      if(my!==qSeq)return;
+      try{
+        const light=await catalog(path+'&country=JP&limit=50&lang=ja_jp');
+        if(my!==qSeq)return;
+        allResults=combine(k,light,[],null);
+        $('refine').hidden=allResults.length<10;
+        showMatches();
+      }catch(e2){if(my===qSeq)$('shint').textContent='検索できませんでした。電波の良い場所で、少し待ってからもう一度お試しください。'}
+    }
   }
   function schedule(e){
     resetSearch();
