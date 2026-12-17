@@ -292,9 +292,21 @@ textarea:focus{background-color:rgba(255,226,122,.12)}
 @media(min-width:880px){.open{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);align-items:start}.open .side{padding-top:24px}}
 .to-line{font:600 clamp(22px,4vw,30px)/1.3 var(--hand);color:var(--cream);text-shadow:0 1px 3px rgba(40,20,0,.3);justify-self:start;grid-column:1/-1;overflow-wrap:anywhere}
 .side{display:grid;gap:34px;width:100%;max-width:460px}
+.letterbox{display:grid}
+/* 小さな封筒：タップで手紙がひらく */
+.minienv{position:relative;width:100%;min-height:150px;background:var(--kraft);color:var(--ink);transform:rotate(1deg);box-shadow:var(--shadow);
+  display:grid;align-content:end;justify-items:center;gap:2px;padding:14px 20px;text-align:center;overflow:hidden;
+  background-image:repeating-linear-gradient(45deg,rgba(0,0,0,.025) 0 2px,transparent 2px 6px)}
+.minienv::before{content:"";position:absolute;left:0;right:0;top:0;height:48%;background:#bd9266;clip-path:polygon(0 0,100% 0,50% 100%)}
+.minienv .seal{position:absolute;left:50%;top:46%;width:30px;height:30px;margin:-15px 0 0 -15px;border-radius:50%;background:#b8323c;box-shadow:inset 0 -2px 0 rgba(0,0,0,.2),0 2px 3px rgba(0,0,0,.3)}
+.minienv .who{position:relative;font:600 18px/1.3 var(--hand);max-width:90%;overflow-wrap:anywhere}
+.minienv .tap{position:relative;font-size:12px;color:#5a4128}
+.minienv:active{transform:rotate(1deg) scale(.97)}
+.letter.unfold{transform-origin:top center;transition:transform 380ms var(--ease-out),opacity 380ms var(--ease-out)}
+.letter.unfold.pre{transform:rotate(-1.2deg) scaleY(.55) translateY(-10px);opacity:0}
 .letter{padding:30px 22px 20px 44px;transform:rotate(-1.2deg);
   background-image:linear-gradient(90deg,transparent 30px,var(--margin) 30px 31px,transparent 31px),linear-gradient(transparent 31px,var(--rule) 31px);background-size:100% 100%,100% 32px;background-position:0 0,0 22px}
-.letter::before{content:"";position:absolute;left:12px;top:34px;width:9px;height:9px;border-radius:50%;background:var(--wood);box-shadow:0 96px 0 var(--wood),0 192px 0 var(--wood)}
+.letter::before{content:"";position:absolute;left:12px;top:30px;bottom:14px;width:9px;background:radial-gradient(circle,var(--wood) 4px,transparent 4.6px) 0 0/9px 96px repeat-y}
 .letter .msg{font:18px/32px var(--hand);color:var(--pen-ink);white-space:pre-wrap;overflow-wrap:anywhere;margin:0;max-width:none}
 .letter .sig{font:18px/32px var(--hand);text-align:right;color:var(--pen,#22313f)}
 .glist-card{background:var(--card);padding:26px 16px 14px;transform:rotate(1.4deg)}
@@ -356,8 +368,15 @@ textarea:focus{background-color:rgba(255,226,122,.12)}
     <div class="to-line" id="gto"></div>
     <div id="gdevice"></div>
     <div class="side">
-      <div class="paper letter" id="gletter"><span class="tape" aria-hidden="true"></span><p class="msg" id="gmsg"></p><div class="sig" id="gsig"></div></div>
       <div class="paper glist-card"><span class="tape" aria-hidden="true"></span><h2>曲目</h2><ol class="glist" id="glist"></ol></div>
+      <div class="letterbox" id="letterbox">
+        <button type="button" class="minienv" id="letterBtn" aria-expanded="false" aria-controls="gletter">
+          <span class="seal" aria-hidden="true"></span>
+          <span class="who" id="lwho">手紙が入っています</span>
+          <span class="tap">タップしてひらく</span>
+        </button>
+        <div class="paper letter" id="gletter" hidden><span class="tape" aria-hidden="true"></span><p class="msg" id="gmsg"></p><div class="sig" id="gsig"></div></div>
+      </div>
     </div>
     <div class="endnote">
       <p class="lead">気に入った曲は、Deezer で最後まで聴けます。</p>
@@ -750,7 +769,17 @@ function initGift(code){
   $('efrom').textContent=fr;
   $('gto').textContent=[to,fr].filter(Boolean).join('　')||'あなたへのおくりもの';
   $('gmsg').textContent=msg;$('gsig').textContent=fr;$('gsig').style.setProperty('--pen',pen);
-  if(!msg)$('gletter').hidden=true;
+  if(!msg)$('letterbox').hidden=true;
+  $('lwho').textContent=fr?fr+'からの手紙':'手紙が入っています';
+  /* 手紙はタップしてひらく（めったにない操作なので、紙が開く動きを付ける） */
+  const openLetter=()=>{
+    if(!$('gletter').hidden)return;
+    blip(520,.06);
+    $('letterBtn').hidden=true;$('letterBtn').setAttribute('aria-expanded','true');
+    const L=$('gletter');L.classList.add('unfold','pre');L.hidden=false;
+    requestAnimationFrame(()=>requestAnimationFrame(()=>L.classList.remove('pre')));
+  };
+  $('letterBtn').onclick=openLetter;
 
   let tracks=[],cur=0,gap=null,loaded=false;
   const au=$('au');
@@ -780,7 +809,7 @@ function initGift(code){
     $('glist').onkeydown=e=>{if(e.key==='Enter'){const li=e.target.closest('li');if(li)play(+li.dataset.i,false)}};
     $('gdevice').onclick=e=>{const b=e.target.closest('[data-k]');if(!b)return;blip(600,.03,.04);
       ({play:toggle,prev:()=>play(Math.max(0,cur-1),true),next:()=>play(Math.min(tracks.length-1,cur+1),true),
-        msg:()=>$('gletter').scrollIntoView({behavior:'smooth',block:'center'}),list:()=>$('glist').scrollIntoView({behavior:'smooth',block:'center'})})[b.dataset.k]()};
+        msg:()=>{if(!$('letterbox').hidden){$('letterbox').scrollIntoView({behavior:'smooth',block:'center'});$('letterBtn').click()}},list:()=>$('glist').scrollIntoView({behavior:'smooth',block:'center'})})[b.dataset.k]()};
   }
   function setNow(t,i,animate){
     const els=[$('gname'),$('gartist')];
