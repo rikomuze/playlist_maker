@@ -634,18 +634,42 @@ function hideToast(){$('toast').setAttribute('data-hidden','')}
 document.addEventListener('visibilitychange',()=>{if(document.hidden)clearTimeout(tTimer);else if(!$('toast').hasAttribute('data-hidden'))tTimer=setTimeout(hideToast,2400)});
 
 /* ---------- iTunes Search API（JSONP・キー不要） ---------- */
-/* iPhoneのブラウザからApple の検索APIを直接呼ぶと失敗することがあるため、
-   中継サーバー（worker.js を Cloudflare Workers に置いたもの）のURLをここに入れると、そちらを使う。 */
+/* 中継サーバーを使う場合のURL（今は未使用。Apple が Cloudflare からの問い合わせを断るため）。
+   空のままなら Apple に直接問い合わせる。 */
 const PROXY='';
 function itunes(path){
   if(PROXY)return fetch(PROXY.replace(/\/$/,'')+'/'+path).then(r=>{if(!r.ok)throw new Error('http '+r.status);return r.json()});
-  return jsonp('https://itunes.apple.com/'+path);
+  // まず普通の読み込み（fetch）を試し、だめなら従来の方法（JSONP）に切り替える。
+  // iPhone のブラウザで片方だけ失敗しても、もう片方で取れるようにする。
+  const url='https://itunes.apple.com/'+path;
+  return timed('fetch',path,fetchJSON(url)).catch(()=>timed('jsonp',path,jsonp(url)));
+}
+function fetchJSON(url){
+  const ctl=typeof AbortController==='function'?new AbortController():null;
+  const t=setTimeout(()=>ctl&&ctl.abort(),12000);
+  return fetch(url,{mode:'cors',credentials:'omit',signal:ctl?.signal}).then(r=>{
+    if(!r.ok)throw new Error('http '+r.status);
+    return r.text();
+  }).then(txt=>JSON.parse(txt.trim())).finally(()=>clearTimeout(t));
+}
+/* ?debug を付けて開くと、読み込みの成否を画面に出す（原因調べ用） */
+const DEBUG=/[?&]debug\b/.test(location.search);
+function timed(kind,path,p){
+  const t0=performance.now();
+  return p.then(d=>{diag(kind,path,'OK '+((d&&d.results)||[]).length+'件',t0);return d},e=>{diag(kind,path,'NG '+(e&&(e.name+': '+e.message)),t0);throw e});
+}
+function diag(kind,path,msg,t0){
+  if(!DEBUG)return;
+  let box=document.getElementById('diag');
+  if(!box){box=document.createElement('pre');box.id='diag';box.style.cssText='position:fixed;left:8px;right:8px;top:8px;z-index:99;max-height:40vh;overflow:auto;background:#111;color:#9f9;font:11px/1.4 monospace;padding:8px;border-radius:8px;white-space:pre-wrap;margin:0';document.body.appendChild(box);
+    box.textContent=navigator.userAgent+'\n'}
+  box.textContent+=`${kind} ${Math.round(performance.now()-t0)}ms ${msg}  ${path.slice(0,60)}\n`;
 }
 function jsonp(url){return new Promise((res,rej)=>{
   const cb='osw'+Date.now()+Math.floor(Math.random()*1e6),s=document.createElement('script');
   const clean=()=>{clearTimeout(t);try{delete window[cb]}catch(e){window[cb]=undefined}s.remove()};
   const t=setTimeout(()=>{clean();rej(new Error('timeout'))},15000);
-  window[cb]=d=>{clean();res(d)};s.onerror=()=>{clean();rej(new Error('net'))};
+  window[cb]=d=>{clean();res(d)};s.onerror=()=>{clean();rej(new Error('script load error'))};
   s.src=url+(url.includes('?')?'&':'?')+'callback='+cb;document.head.appendChild(s);
 })}
 const norm=r=>({id:r.trackId,album:r.collectionName||'',explicit:r.trackExplicitness==='explicit',name:r.trackName||'(無題)',artist:r.artistName||'',art:(r.artworkUrl100||'').replace('100x100bb','600x600bb'),thumb:r.artworkUrl100||'',prev:r.previewUrl||'',url:r.trackViewUrl||''});
