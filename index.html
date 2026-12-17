@@ -110,7 +110,12 @@ header{display:flex;align-items:center;justify-content:space-between;gap:12px;ma
 .pad .l{grid-area:2/1;border-radius:12px 0 0 12px}.pad .r{grid-area:2/3;border-radius:0 12px 12px 0}
 .pad .c{grid-area:2/2;border-radius:0;box-shadow:none;position:relative}
 .pad .c::after{content:"";position:absolute;inset:22%;border-radius:50%;background:var(--body,#f4f5f7);box-shadow:0 2px 4px rgba(0,0,0,.2)}
-.player .label{position:absolute;right:-10%;top:46%;transform:rotate(10deg);background:var(--paper);color:var(--pen,#111);font:calc(var(--s)*.075)/1.2 var(--hand);padding:6px 10px;box-shadow:0 4px 10px rgba(0,0,0,.2);max-width:76%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.player .label{position:absolute;left:50%;top:calc(var(--s)*-.05);transform:translateX(-50%) rotate(-3deg);max-width:92%;z-index:1;
+  /* 本体の上端をまたいで貼ったマスキングテープ。半透明で、両端はちぎった形 */
+  background:repeating-linear-gradient(-45deg,rgba(255,255,255,.18) 0 6px,transparent 6px 12px),rgba(247,214,128,.86);
+  color:var(--pen,#2a1d12);font:600 calc(var(--s)*.062)/1.25 var(--hand);padding:.35em 1.2em;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  clip-path:polygon(0 0,100% 0,98% 16%,100% 33%,97.5% 50%,100% 68%,98% 84%,100% 100%,0 100%,2% 84%,0 68%,2.5% 50%,0 33%,2% 16%)}
 
 @keyframes spin{to{transform:rotate(360deg)}}
 .spin{animation:spin 1.8s linear infinite}
