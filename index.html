@@ -160,7 +160,7 @@ textarea:focus{background-color:rgba(255,226,122,.12)}
   <div class="papers">
     <div class="paper sheet note">
       <span class="tape" aria-hidden="true"></span>
-      <h2>曲を探す <small>Apple Music・各曲30秒試聴</small></h2>
+      <h2>曲を探す <small>Deezer・各曲30秒試聴</small></h2>
       <form class="search" id="sform" role="search">
         <label class="sr" for="q">曲名・アーティスト</label>
         <input id="q" type="search" placeholder="曲名やアーティスト名" autocomplete="off" enterkeyhint="search">
@@ -169,7 +169,7 @@ textarea:focus{background-color:rgba(255,226,122,.12)}
       <p class="hint" id="shint" role="status"></p><button type="button" id="fold" hidden aria-controls="results">結果を閉じる</button>
       <input type="search" hidden id="refine" aria-label="検索結果を絞り込む" placeholder="曲名・アルバム名で絞り込み" autocomplete="off">
       <ul class="list" id="results" aria-label="検索結果"></ul>
-      <p class="credit">曲の検索と30秒試聴は Apple Music のカタログを使っています。試聴中の曲はプレーヤーの「Apple Music で聴く」から最後まで聴けます。Apple Music は Apple Inc. の商標です。</p>
+      <p class="credit">曲の検索と30秒試聴は <a href="https://www.deezer.com/" target="_blank" rel="noopener">Deezer</a> の API を利用しています。試聴中の曲は「Deezer で聴く」から最後まで聴けます。</p>
     </div>
 
     <div class="paper sheet card">
@@ -198,7 +198,7 @@ textarea:focus{background-color:rgba(255,226,122,.12)}
   <div id="listen" hidden role="group" aria-label="試聴プレーヤー">
     <div class="info">
       <button type="button" id="playingName"></button>
-      <div class="meta"><span id="elapsed" class="num"></span><a class="am" id="amLink" target="_blank" rel="noopener" aria-label="Apple Music で聴く（新しいタブ）"><img src="https://tools.applemediaservices.com/api/badges/listen-on-apple-music/badge/ja-jp?size=250x83" alt="Apple Music で聴く" width="102" height="34" onerror="this.outerHTML='&lt;span class=&quot;amtext&quot;&gt;Apple Music で聴く&lt;/span&gt;'"></a></div>
+      <div class="meta"><span id="elapsed" class="num"></span><a class="am" id="amLink" target="_blank" rel="noopener" aria-label="Deezer で聴く（新しいタブ）"><span class="amtext">Deezer で聴く ↗</span></a></div>
       <input type="range" min="0" max="30" value="0" step="0.1" id="seek" aria-label="試聴位置">
     </div>
     <button class="ic" type="button" id="backTrack" aria-label="前の曲"></button>
@@ -314,7 +314,7 @@ textarea:focus{background-color:rgba(255,226,122,.12)}
 .gerr{max-width:420px;margin:40px auto;padding:30px 22px 22px;text-align:center}
 .gerr h2{font:600 22px/1.3 var(--hand)}
 
-/* Apple Music 公式バッジ：配布された画像をそのまま使い、改変しない */
+/* 配信サービスで聴くリンク */
 .am{display:inline-flex;align-items:center;flex-shrink:0;border-radius:8px;line-height:0;text-decoration:none;color:inherit}
 .am img{display:block;height:var(--bh,34px);width:auto}
 .am .amtext{line-height:1.2;font-size:13px;font-weight:700;color:inherit;text-decoration:underline;padding:6px 2px}
@@ -325,6 +325,7 @@ textarea:focus{background-color:rgba(255,226,122,.12)}
 .times .am{--bh:34px;opacity:1}
 .credit{font-size:12px;color:var(--mute);margin:14px 0 0;line-height:1.5}
 .endnote .credit{color:var(--cream);opacity:.75;margin:0}
+.credit a{color:inherit}
 .endnote .lead{font:16px/1.6 var(--hand);opacity:1}
 </style>
 <section id="gift" hidden>
@@ -341,9 +342,9 @@ textarea:focus{background-color:rgba(255,226,122,.12)}
       <div class="paper glist-card"><span class="tape" aria-hidden="true"></span><h2>曲目</h2><ol class="glist" id="glist"></ol></div>
     </div>
     <div class="endnote">
-      <p class="lead">気に入った曲は、Apple Music で最後まで聴けます。</p>
-      <a class="am" id="gfull2" target="_blank" rel="noopener" aria-label="Apple Music で聴く（新しいタブ）"><img src="https://tools.applemediaservices.com/api/badges/listen-on-apple-music/badge/ja-jp?size=250x83" alt="Apple Music で聴く" width="102" height="34" onerror="this.outerHTML='&lt;span class=&quot;amtext&quot;&gt;Apple Music で聴く&lt;/span&gt;'"></a>
-      <p class="credit">試聴は Apple Music の30秒プレビューです。Apple Music は Apple Inc. の商標です。</p>
+      <p class="lead">気に入った曲は、Deezer で最後まで聴けます。</p>
+      <a class="am" id="gfull2" target="_blank" rel="noopener" aria-label="Deezer で聴く（新しいタブ）"><span class="amtext">Deezer で聴く ↗</span></a>
+      <p class="credit">曲の情報と30秒試聴は <a href="https://www.deezer.com/" target="_blank" rel="noopener">Deezer</a> の API を利用しています。</p>
       <a class="pill light" href="./">プレイリストを作る</a>
     </div>
   </div>
@@ -355,7 +356,7 @@ textarea:focus{background-color:rgba(255,226,122,.12)}
       <button type="button" id="gnext" aria-label="次の曲"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M16 5h2v14h-2zM4 5v14l11-7z"/></svg></button>
     </div>
     <div class="tbar"><i id="gbar"></i></div>
-    <div class="times num"><span id="gcur">0:00</span><a class="am" id="gfull" target="_blank" rel="noopener" aria-label="Apple Music で聴く（新しいタブ）"><img src="https://tools.applemediaservices.com/api/badges/listen-on-apple-music/badge/ja-jp?size=250x83" alt="Apple Music で聴く" width="102" height="34" onerror="this.outerHTML='&lt;span class=&quot;amtext&quot;&gt;Apple Music で聴く&lt;/span&gt;'"></a><span id="gdur">0:30</span></div>
+    <div class="times num"><span id="gcur">0:00</span><a class="am" id="gfull" target="_blank" rel="noopener" aria-label="Deezer で聴く（新しいタブ）"><span class="amtext">Deezer で聴く ↗</span></a><span id="gdur">0:30</span></div>
   </div>
 </section>
 
@@ -656,7 +657,7 @@ function fetchJSON(url){
 const DEBUG=/[?&]debug\b/.test(location.search);
 function timed(kind,path,p){
   const t0=performance.now();
-  return p.then(d=>{diag(kind,path,'OK '+((d&&d.results)||[]).length+'件',t0);return d},e=>{diag(kind,path,'NG '+(e&&(e.name+': '+e.message)),t0);throw e});
+  return p.then(d=>{diag(kind,path,'OK '+((d&&(d.results||d.data))||[d]).length+'件',t0);return d},e=>{diag(kind,path,'NG '+(e&&(e.name+': '+e.message)),t0);throw e});
 }
 function diag(kind,path,msg,t0){
   if(!DEBUG)return;
@@ -672,6 +673,20 @@ function jsonp(url){return new Promise((res,rej)=>{
   window[cb]=d=>{clean();res(d)};s.onerror=()=>{clean();rej(new Error('script load error'))};
   s.src=url+(url.includes('?')?'&':'?')+'callback='+cb;document.head.appendChild(s);
 })}
+/* Deezer API（キー不要・JSONP）。曲の検索・取得はすべてここを通す */
+function dz(path){
+  const url='https://api.deezer.com/'+path+(path.includes('?')?'&':'?')+'output=jsonp';
+  const once=()=>timed('deezer',path,jsonp(url).then(d=>{if(d&&d.error)throw new Error(d.error.message||'deezer error');return d}));
+  return once().catch(()=>new Promise(r=>setTimeout(r,1000)).then(once));
+}
+const dnorm=r=>({id:r.id,src:'dz',album:r.album?.title||'',explicit:!!r.explicit_lyrics,name:r.title||'(無題)',artist:r.artist?.name||'',art:r.album?.cover_xl||r.album?.cover_big||'',thumb:r.album?.cover_medium||r.album?.cover_small||'',prev:r.preview||'',url:r.link||('https://www.deezer.com/track/'+r.id)});
+/* 曲IDのリストから曲情報を取る（同時に5件まで） */
+async function dzTracks(ids){
+  const out=new Array(ids.length);let i=0;
+  async function worker(){while(i<ids.length){const k=i++;try{const d=await dz('track/'+ids[k]);if(d&&d.id)out[k]=dnorm(d)}catch(e){}}}
+  await Promise.all(Array.from({length:Math.min(5,ids.length)},worker));
+  return out;
+}
 const norm=r=>({id:r.trackId,album:r.collectionName||'',explicit:r.trackExplicitness==='explicit',name:r.trackName||'(無題)',artist:r.artistName||'',art:(r.artworkUrl100||'').replace('100x100bb','600x600bb'),thumb:r.artworkUrl100||'',prev:r.previewUrl||'',url:r.trackViewUrl||''});
 
 /* ---------- 共有：中身はすべてリンクに入れる ---------- */
@@ -721,10 +736,11 @@ function initGift(code){
 
   let tracks=[],cur=0,gap=null,loaded=false;
   const au=$('au');
-  const ready=itunes('lookup?country=JP&entity=song&id='+ids.join(',')).then(d=>{
+  // s:'dz' は Deezer の曲ID。付いていない古いリンクは Apple Music の曲ID。
+  const ready=(g.s==='dz'?dzTracks(ids).then(list=>{tracks=list.filter(Boolean)}):itunes('lookup?country=JP&entity=song&id='+ids.join(',')).then(d=>{
     const map=new Map((d.results||[]).filter(r=>r.wrapperType==='track').map(r=>[r.trackId,norm(r)]));
     tracks=ids.map(id=>map.get(id)).filter(Boolean);
-  }).catch(()=>{tracks=[]}).finally(()=>{loaded=true});
+  })).catch(()=>{tracks=[]}).finally(()=>{loaded=true});
 
   /* 開封はめったにない瞬間なので演出する。iPhoneはタップした瞬間でないと音が出せないので、読み込み済みならここで再生 */
   $('openBtn').onclick=async()=>{
@@ -786,7 +802,7 @@ function initGift(code){
 function initMake(){
   const S={m:'cd',tracks:[],c:0};
   const F=['title','to','fr','msg'];
-  try{const d=JSON.parse(localStorage.getItem('osw-draft')||'null');if(d){S.m=d.m==='pl'?'pl':'cd';S.c=Math.min(Math.max(d.c|0,0),4);S.tracks=Array.isArray(d.tracks)?d.tracks.filter(t=>t&&t.id).slice(0,30):[];F.forEach(k=>{if(typeof d[k]==='string')$(k).value=d[k]})}}catch(e){}
+  try{const d=JSON.parse(localStorage.getItem('osw-draft')||'null');if(d){S.m=d.m==='pl'?'pl':'cd';S.c=Math.min(Math.max(d.c|0,0),4);S.tracks=Array.isArray(d.tracks)?d.tracks.filter(t=>t&&t.id&&t.src==='dz').slice(0,30):[];F.forEach(k=>{if(typeof d[k]==='string')$(k).value=d[k]})}}catch(e){}
   const save=()=>{try{const o={m:S.m,c:S.c,tracks:S.tracks};F.forEach(k=>o[k]=$(k).value);localStorage.setItem('osw-draft',JSON.stringify(o))}catch(e){}};
   const au=$('au');let playingId=null,lastResults=[];
 
@@ -858,35 +874,22 @@ function initMake(){
   // キーワード検索とアーティスト別の収録曲は一致しない。共有用IDは日本のカタログに限定。
   const key=s=>String(s||'').normalize('NFKC').toLowerCase().replace(/[\s・—–-]+/g,' ').trim();
   const cache=new Map();
-  function catalog(url){
-    if(cache.has(url))return cache.get(url);
-    const get=()=>itunes(url);
-    const result=get().catch(()=>new Promise(r=>setTimeout(r,900)).then(get))
-      .then(d=>(d.results||[]).filter(r=>r.trackId&&r.kind==='song'))
-      .catch(e=>{cache.delete(url);throw e});
+  function cached(path,pick){
+    if(cache.has(path))return cache.get(path);
+    const result=dz(path).then(pick).catch(e=>{cache.delete(path);throw e});
     if(cache.size>=12)cache.delete(cache.keys().next().value);
-    cache.set(url,result);
+    cache.set(path,result);
     return result;
   }
-  function titleQuery(q,artist){
-    const a=key(artist);
-    if(!a||q===a)return '';
-    if(q.startsWith(a+' '))return q.slice(a.length+1);
-    if(q.endsWith(' '+a))return q.slice(0,-a.length-1);
-    return q;
-  }
-  function combine(q,local,extra,artist){
-    const song=titleQuery(q,artist?.artistName);
-    const artistOnly=artist&&!song;
-    const matches=extra.filter(r=>artistOnly||key(r.trackName).includes(song));
+  // 同じ曲の別アルバム（シングルとアルバム収録など）はまとめ、試聴できる版を優先する。
+  function combine(rows){
     const seen=new Set(),list=[];
-    // 同じ録音の別アルバムはまとめ、試聴可能な版を優先する。
-    const rows=[...matches,...local];
-    rows.sort((a,b)=>Number(!!b.previewUrl)-Number(!!a.previewUrl));
+    rows=[...rows].sort((a,b)=>Number(!!b.preview)-Number(!!a.preview));
     for(const r of rows){
-      const id=[r.artistId||key(r.artistName),key(r.trackName),Math.round(r.trackTimeMillis/1000),r.trackExplicitness==='explicit'].join('|');
+      if(!r||r.type&&r.type!=='track')continue;
+      const id=[r.artist?.id||key(r.artist?.name),key(r.title_short||r.title),Math.round((r.duration||0)/2),!!r.explicit_lyrics].join('|');
       if(seen.has(id))continue;
-      seen.add(id);list.push(norm(r));
+      seen.add(id);list.push(dnorm(r));
     }
     return list;
   }
@@ -904,39 +907,18 @@ function initMake(){
     q=q.trim();resetSearch();if(!q)return;
     const my=qSeq,term=encodeURIComponent(q),k=key(q);
     $('shint').textContent='検索中…';
-    const path='search?media=music&entity=song&term='+term;
-    // 英字の曲名では米国の上位候補もアーティスト特定に使う。米国の曲IDは採用しない。
-    const lookup=id=>catalog('lookup?country=JP&entity=song&limit=200&id='+id).catch(()=>[]);
-    const identify=rows=>rows.find(r=>key(r.artistName)===k)
-      ||rows.find(r=>titleQuery(k,r.artistName)!==k&&key(r.trackName).includes(titleQuery(k,r.artistName)));
-    // 小さい候補一覧が届き次第、時間のかかる通常検索と並行して収録曲を取得する。
-    const hints=/[a-z]/i.test(q)?catalog(path+'&country=US&limit=8&lang=en_us').then(rows=>{
-      if(my!==qSeq)return;
-      const artist=identify(rows)||rows.find(r=>key(r.trackName)===k);
-      if(artist?.artistId)return {artist,tracks:lookup(artist.artistId)};
-    }).catch(()=>null):null;
     try{
-      const [local,hint]=await Promise.all([catalog(path+'&country=JP&limit=200&lang=ja_jp'),hints]);
+      // アーティスト名ぴったりの検索なら、その人の人気曲も先頭に並べる
+      const artistTop=cached('search/artist?q='+term+'&limit=3',d=>d.data||[]).then(list=>{
+        const a=list.find(x=>key(x.name)===k);
+        return a?cached('artist/'+a.id+'/top?limit=100',d=>d.data||[]):[];
+      }).catch(()=>[]);
+      const [top,found]=await Promise.all([artistTop,cached('search?q='+term+'&limit=100',d=>d.data||[])]);
       if(my!==qSeq)return;
-      const artist=identify(local.slice(0,12))||hint?.artist;
-      let extra=[];
-      if(artist?.artistId){
-        extra=await (artist.artistId===hint?.artist.artistId?hint.tracks:lookup(artist.artistId));
-        if(my!==qSeq)return;
-      }
-      allResults=combine(k,local,extra,artist);
+      allResults=combine([...top,...found]);
       $('refine').hidden=allResults.length<10;
       showMatches();
-    }catch(e){
-      if(my!==qSeq)return;
-      try{
-        const light=await catalog(path+'&country=JP&limit=50&lang=ja_jp');
-        if(my!==qSeq)return;
-        allResults=combine(k,light,[],null);
-        $('refine').hidden=allResults.length<10;
-        showMatches();
-      }catch(e2){if(my===qSeq)$('shint').textContent='検索できませんでした。電波の良い場所で、少し待ってからもう一度お試しください。'}
-    }
+    }catch(e){if(my===qSeq)$('shint').textContent='検索できませんでした。電波の良い場所で、少し待ってからもう一度お試しください。'}
   }
   function schedule(e){
     resetSearch();
@@ -1104,7 +1086,7 @@ function initMake(){
   let burning=false;
   $('burn').onclick=()=>{
     if(burning||!S.tracks.length)return;burning=true;stop();
-    const data={m:S.m,t:clip($('title').value,30),to:clip($('to').value,20),fr:clip($('fr').value,20),msg:clip($('msg').value,300),c:S.c,d:today(),i:S.tracks.map(t=>t.id)};
+    const data={s:'dz',m:S.m,t:clip($('title').value,30),to:clip($('to').value,20),fr:clip($('fr').value,20),msg:clip($('msg').value,300),c:S.c,d:today(),i:S.tracks.map(t=>t.id)};
     const url=location.origin+location.pathname+'?g='+enc(data);
     const M=$('burnModal');M.removeAttribute('data-closed');M.inert=false;$('make').inert=true;document.querySelector('header').inert=true;M.focus();$('share').hidden=true;$('bt').textContent='リンクを作成中…';
     $('dye').classList.remove('paused');ctx();humStart();
@@ -1136,6 +1118,11 @@ function initMake(){
   document.addEventListener('keydown',e=>{if(e.key==='Escape')closeBurn()});
 
   renderMedia();renderPens();counts();renderTracks();
+  // Deezer の試聴URLは時間がたつと使えなくなるので、下書きの曲は開くたびに取り直す
+  if(S.tracks.length)dzTracks(S.tracks.map(t=>t.id)).then(list=>{
+    list.forEach((f,i)=>{const t=S.tracks.find(x=>x.id===f?.id);if(t&&f){t.prev=f.prev;t.thumb=f.thumb;t.art=f.art;t.url=f.url}});
+    if(!current)renderTracks();else save();
+  });
 }
 }
 </script>
