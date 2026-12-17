@@ -469,8 +469,8 @@ header{max-width:1140px;padding:24px 32px 10px}
 .count{float:right;line-height:1.6}
 .note{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center}
 .note h2,.search,#results,.note>.credit{grid-column:1/-1}
-.note #shint{grid-column:1/-1;width:100%}
-.note #fold{grid-column:1/-1;justify-self:end}
+.note #shint{grid-column:1;min-width:0}
+.note #fold{grid-column:2;justify-self:end;margin:0}
 #fold{position:static;margin-top:4px}
 #shint{padding:0;min-height:0;margin:4px 0 0}
 #shint:not(:empty){min-height:44px;display:flex;align-items:center}
