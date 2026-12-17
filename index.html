@@ -796,22 +796,32 @@ function initGift(code){
     clearTimeout(gap);const t=tracks[i];if(!t)return;
     cur=i;setNow(t,i,animate);
     if(!t.prev){toast('この曲は試聴がありません');return}
-    au.src=t.prev;au.play().catch(()=>{});
+    au.src=t.prev;au.play().catch(()=>{});switching=false;
+    prefetch(nextIdx(i)>=0?tracks[nextIdx(i)].prev:'');
+  }
+  let switching=false;
+  const nextIdx=i=>{for(let k=i+1;k<tracks.length;k++)if(tracks[k].prev)return k;return -1};
+  function advance(){
+    if(switching)return;switching=true;
+    const n=nextIdx(cur);
+    if(n>=0)play(n,true);else $('gpos').textContent='最後まで聴いてくれてありがとう';
   }
   function toggle(){if(!au.src){play(cur,false);return}au.paused?au.play().catch(()=>{}):au.pause()}
   const spinEl=()=>$('gdevice').querySelector('.disc');
 
   au.onplay=()=>{$('gppi').innerHTML=SVG.pause;$('gplay').setAttribute('aria-label','一時停止');spinEl()?.classList.remove('paused')};
   au.onpause=()=>{$('gppi').innerHTML=SVG.play;$('gplay').setAttribute('aria-label','再生');spinEl()?.classList.add('paused')};
-  au.ontimeupdate=()=>{const d=au.duration||30;$('gbar').style.transform=`scaleX(${Math.min(au.currentTime/d,1)})`;$('gcur').textContent=fmt(au.currentTime);$('gdur').textContent=fmt(d)};
-  au.onended=()=>{ /* CDのように曲間に少しだけ無音 */
-    if(cur<tracks.length-1)gap=setTimeout(()=>play(cur+1,true),1400);
-    else $('gpos').textContent='最後まで聴いてくれてありがとう';
-  };
+  au.ontimeupdate=()=>{if(au.duration&&!au.paused&&au.duration-au.currentTime<EDGE&&nextIdx(cur)>=0)advance();const d=au.duration||30;$('gbar').style.transform=`scaleX(${Math.min(au.currentTime/d,1)})`;$('gcur').textContent=fmt(au.currentTime);$('gdur').textContent=fmt(d)};
+  au.onended=advance; /* 曲間は空けずに、そのまま次の曲へ */
   $('gplay').onclick=toggle;
   $('gprev').onclick=()=>play(Math.max(0,cur-1),true);
   $('gnext').onclick=()=>play(Math.min(tracks.length-1,cur+1),true);
 }
+
+/* ---------- 曲間をつなぐ：次の曲を先読みし、終わる直前に切り替える ---------- */
+const warm=new Audio();warm.preload='auto';warm.muted=true;
+function prefetch(url){if(url&&warm.src!==url){warm.src=url;try{warm.load()}catch(e){}}}
+const EDGE=.3; // 終わりの何秒前に次へ切り替えるか（試聴の末尾はフェードアウトしているので聞こえない）
 
 /* ---------- シェア画像（1200×630）：机の上のケース＋曲目カード ---------- */
 function rrect(x,X,Y,W,H,R){x.beginPath();x.moveTo(X+R,Y);x.arcTo(X+W,Y,X+W,Y+H,R);x.arcTo(X+W,Y+H,X,Y+H,R);x.arcTo(X,Y+H,X,Y,R);x.arcTo(X,Y,X+W,Y,R);x.closePath()}
@@ -1088,7 +1098,8 @@ function initMake(){
     if(!t?.prev)return;
     const token=++request;
     if(current?.id!==t.id||au.ended)au.src=t.prev;
-    current=t;queued=sequence;
+    current=t;queued=sequence;edged=false;
+    if(sequence)prefetch(adjacent(1)?.prev||'');
     au.play().catch(()=>{
       if(request!==token)return;
       stop();toast('試聴できませんでした');
@@ -1105,7 +1116,11 @@ function initMake(){
     if(position()>=0)queued=true;
     else stop();
   }
-  au.ontimeupdate=()=>{if(current)progress()};
+  let edged=false;
+  au.ontimeupdate=()=>{
+    if(!current)return;progress();
+    if(queued&&!edged&&au.duration&&!au.paused&&au.duration-au.currentTime<EDGE){const n=adjacent(1);if(n){edged=true;start(n,true)}}
+  };
   au.onplay=au.onpause=()=>{if(current)updatePlayer()};
   au.onended=()=>{
     if(!au.ended)return;
