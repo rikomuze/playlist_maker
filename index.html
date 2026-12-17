@@ -466,9 +466,10 @@ header{max-width:1140px;padding:24px 32px 10px}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important}button:active:not(:disabled){transform:none}}
 .count{float:right;line-height:1.6}
-.note{display:grid;grid-template-columns:1fr auto;align-items:center}
+.note{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center}
 .note h2,.search,#results,.note>.credit{grid-column:1/-1}
-.note #shint{grid-column:1}
+.note #shint{grid-column:1/-1;width:100%}
+.note #fold{grid-column:1/-1;justify-self:end}
 #fold{position:static;margin-top:4px}
 #shint{padding:0;min-height:0;margin:4px 0 0}
 #shint:not(:empty){min-height:44px;display:flex;align-items:center}
@@ -633,6 +634,13 @@ function hideToast(){$('toast').setAttribute('data-hidden','')}
 document.addEventListener('visibilitychange',()=>{if(document.hidden)clearTimeout(tTimer);else if(!$('toast').hasAttribute('data-hidden'))tTimer=setTimeout(hideToast,2400)});
 
 /* ---------- iTunes Search API（JSONP・キー不要） ---------- */
+/* iPhoneのブラウザからApple の検索APIを直接呼ぶと失敗することがあるため、
+   中継サーバー（worker.js を Cloudflare Workers に置いたもの）のURLをここに入れると、そちらを使う。 */
+const PROXY='';
+function itunes(path){
+  if(PROXY)return fetch(PROXY.replace(/\/$/,'')+'/'+path).then(r=>{if(!r.ok)throw new Error('http '+r.status);return r.json()});
+  return jsonp('https://itunes.apple.com/'+path);
+}
 function jsonp(url){return new Promise((res,rej)=>{
   const cb='osw'+Date.now()+Math.floor(Math.random()*1e6),s=document.createElement('script');
   const clean=()=>{clearTimeout(t);try{delete window[cb]}catch(e){window[cb]=undefined}s.remove()};
@@ -689,7 +697,7 @@ function initGift(code){
 
   let tracks=[],cur=0,gap=null,loaded=false;
   const au=$('au');
-  const ready=jsonp('https://itunes.apple.com/lookup?country=JP&entity=song&id='+ids.join(',')).then(d=>{
+  const ready=itunes('lookup?country=JP&entity=song&id='+ids.join(',')).then(d=>{
     const map=new Map((d.results||[]).filter(r=>r.wrapperType==='track').map(r=>[r.trackId,norm(r)]));
     tracks=ids.map(id=>map.get(id)).filter(Boolean);
   }).catch(()=>{tracks=[]}).finally(()=>{loaded=true});
@@ -828,7 +836,7 @@ function initMake(){
   const cache=new Map();
   function catalog(url){
     if(cache.has(url))return cache.get(url);
-    const get=()=>jsonp('https://itunes.apple.com/'+url);
+    const get=()=>itunes(url);
     const result=get().catch(()=>new Promise(r=>setTimeout(r,900)).then(get))
       .then(d=>(d.results||[]).filter(r=>r.trackId&&r.kind==='song'))
       .catch(e=>{cache.delete(url);throw e});
