@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
-<meta name="theme-color" content="#8f5a30">
+<meta name="theme-color" content="#ffffff">
 <title>おすそわけ盤</title>
-<meta name="description" content="好きな曲をCD-Rに焼いて、手紙を添えてリンクで手渡せるサイト。受け取った人は30秒ずつ、あなたのミックスを追体験できます。">
+<meta name="description" content="プレイリストに手紙を添えてリンクで共有できます。各曲30秒の試聴に対応。">
 <meta property="og:title" content="おすそわけ盤">
-<meta property="og:description" content="曲を焼いて、手紙を添えて、手渡そう。">
+<meta property="og:description" content="曲と手紙をリンクで共有できます。">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Klee+One:wght@400;600&family=Zen+Kaku+Gothic+New:wght@500;700&display=swap" rel="stylesheet">
@@ -65,23 +65,12 @@ header{display:flex;align-items:center;justify-content:space-between;gap:12px;ma
 </style>
 <header>
   <a class="logo" href="./">おすそわけ盤</a>
-  <button id="sfx" type="button" aria-pressed="true">音 ON</button>
+  <button id="sfx" type="button" aria-pressed="true">効果音 ON</button>
 </header>
 
 <!-- ======================= つくる ======================= -->
 <main id="make">
 <style>
-.hero{max-width:1180px;margin:0 auto;padding:22px max(16px,4vw) 6px;color:var(--cream)}
-.hero h1{font:600 clamp(28px,6vw,46px)/1.2 var(--hand);text-shadow:0 2px 4px rgba(40,20,0,.3)}
-.hero p{margin:8px 0 0;opacity:.88;font-size:15px}
-.desk{max-width:1180px;margin:0 auto;padding:18px max(16px,4vw) 120px;display:grid;gap:34px;grid-template-columns:minmax(0,1fr)}
-@media(min-width:920px){.desk{grid-template-columns:minmax(0,5fr) minmax(0,6fr);align-items:start}.stage{position:sticky;top:16px}}
-.stage{display:grid;justify-items:center;gap:18px;padding-top:6px}
-.tabs{display:flex;gap:6px}
-.tabs button{min-height:44px;padding:0 18px;background:rgba(251,248,240,.55);color:var(--ink);font-weight:700;font-size:15px;border-radius:8px 8px 2px 2px;box-shadow:0 4px 8px -4px rgba(40,20,0,.4)}
-.tabs button[aria-pressed=true]{background:var(--card)}
-.stage-cap{font:15px/1.5 var(--hand);color:var(--cream);text-align:center;max-width:30ch}
-
 /* --- ジュエルケース＋CD-R --- */
 .case{--s:min(80vw,340px);width:var(--s);aspect-ratio:1.08;position:relative;border-radius:6px;transform:rotate(-3deg);
   background:linear-gradient(140deg,rgba(255,255,255,.55),rgba(255,255,255,.12) 40%,rgba(255,255,255,.3));
@@ -122,11 +111,7 @@ header{display:flex;align-items:center;justify-content:space-between;gap:12px;ma
 .spin.fast{animation-duration:.45s}
 .spin.paused{animation-play-state:paused}
 </style>
-<section class="hero">
-  <h1>曲を焼いて、<br>手紙を添えて、手渡そう。</h1>
-  <p>CD-Rかプレーヤーを選んで、曲を入れて、ひとこと書くだけ。届いた人は30秒ずつ、あなたのミックスを聴けます。</p>
-</section>
-
+<h1 class="sr">プレイリストを作る</h1>
 <section class="desk">
   <div class="stage" aria-label="プレビュー">
     <div class="tabs" role="group" aria-label="メディア">
@@ -134,21 +119,10 @@ header{display:flex;align-items:center;justify-content:space-between;gap:12px;ma
       <button type="button" data-m="pl" aria-pressed="false">プレーヤー</button>
     </div>
     <div id="preview"></div>
-    <div class="stage-cap" id="cap"></div>
+    <div class="palette"><span id="penlabel">ペンの色</span><div class="pens" id="pens" role="group" aria-labelledby="penlabel"></div></div>
   </div>
 
 <style>
-.papers{display:grid;gap:34px}
-.sheet{padding:26px 20px 20px}
-.sheet h2{font:600 22px/1.2 var(--hand);display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:12px;color:var(--ink)}
-.sheet h2 small{font:500 13px/1 var(--ui);color:var(--mute)}
-.note{transform:rotate(-.6deg)}
-.card{background:var(--card);transform:rotate(.7deg)}
-.leaf{transform:rotate(-.4deg);padding-left:38px;
-  background-image:linear-gradient(90deg,transparent 26px,var(--margin) 26px 27px,transparent 27px)}
-.leaf::before{content:"";position:absolute;left:10px;top:30px;width:9px;height:9px;border-radius:50%;background:var(--wood);box-shadow:0 90px 0 var(--wood),0 180px 0 var(--wood),0 270px 0 var(--wood)}
-.search{display:flex;gap:8px;align-items:flex-end}
-.search button{flex-shrink:0;width:48px;height:48px;border-radius:50%;background:var(--bar);color:var(--cream);display:grid;place-items:center}
 .search svg{width:20px;height:20px}
 .hint{font-size:14px;color:var(--mute);margin:10px 2px 0}
 .list{list-style:none;margin:10px 0 0;padding:0;display:grid}
@@ -181,55 +155,44 @@ label.f:first-of-type{margin-top:0}
 textarea{min-height:140px;resize:vertical;font:18px/32px var(--hand);padding:0 2px;border:0;
   background-image:linear-gradient(transparent 31px,var(--rule) 31px);background-size:100% 32px;background-attachment:local}
 textarea:focus{background-color:rgba(255,226,122,.12)}
-.pens{display:flex;gap:10px;margin-top:8px;flex-wrap:wrap}
-.pens button{width:44px;height:44px;border-radius:50%;background:var(--c);box-shadow:inset 0 0 0 1px rgba(0,0,0,.15)}
-.pens button[aria-pressed=true]{box-shadow:0 0 0 3px var(--paper),0 0 0 5px var(--ink)}
-.count{float:right;font-weight:500}
 .counter{font:500 13px/1 var(--ui);color:var(--mute)}
-.burnbar{position:fixed;left:50%;bottom:max(16px,env(safe-area-inset-bottom));transform:translateX(-50%);width:min(560px,calc(100% - 32px));z-index:5;
-  background:var(--bar);color:var(--cream);border-radius:20px;padding:10px 10px 10px 18px;display:flex;align-items:center;gap:12px;box-shadow:0 16px 30px -12px rgba(0,0,0,.6);
-  -webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
-.burnbar p{margin:0;flex:1;font-size:14px;line-height:1.4}
-.burnbar .pill{flex-shrink:0;min-height:52px;font-size:17px}
 </style>
   <div class="papers">
     <div class="paper sheet note">
       <span class="tape" aria-hidden="true"></span>
-      <h2>曲をさがす <small>Apple Musicのカタログから</small></h2>
+      <h2>曲を探す <small>Apple Music・各曲30秒試聴</small></h2>
       <form class="search" id="sform" role="search">
         <label class="sr" for="q">曲名・アーティスト</label>
         <input id="q" type="search" placeholder="曲名やアーティスト名" autocomplete="off" enterkeyhint="search">
         <button type="submit" aria-label="さがす"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg></button>
       </form>
-      <p class="hint" id="shint">▶で30秒試聴、＋で曲目に入れられます。</p>
-      <ul class="list" id="results" aria-live="polite"></ul>
+      <p class="hint" id="shint" role="status"></p><button type="button" id="fold" hidden aria-controls="results">結果を閉じる</button>
+      <ul class="list" id="results" aria-label="検索結果"></ul>
     </div>
 
     <div class="paper sheet card">
       <span class="tape" aria-hidden="true"></span>
-      <h2>曲目 <small class="num" id="tlcount"></small></h2>
+      <h2>プレイリスト <small class="num" id="tlcount"></small></h2>
       <ol class="list" id="tracks"></ol>
     </div>
 
     <div class="paper sheet leaf">
-      <h2>手紙を書く</h2>
-      <label class="f" for="title">ディスクに書くタイトル <span class="count num" id="c-title"></span></label>
+      <h2>タイトルと手紙 <small>任意</small></h2>
+      <label class="f" for="title">タイトル <span class="count num" id="c-title"></span></label>
       <input id="title" maxlength="30" placeholder="冬の帰り道 mix">
       <div class="two">
-        <label class="f">だれへ<input id="to" maxlength="20" placeholder="みさきへ"></label>
-        <label class="f">だれから<input id="fr" maxlength="20" placeholder="ゆうより"></label>
+        <label class="f">宛先<input id="to" maxlength="20" placeholder="みさきへ"></label>
+        <label class="f">差出人<input id="fr" maxlength="20" placeholder="ゆうより"></label>
       </div>
       <label class="f" for="msg">メッセージ <span class="count num" id="c-msg"></span></label>
-      <textarea id="msg" maxlength="300" placeholder="最近よく聴いてる曲を焼いてみたよ。3曲目がとくにおすすめ。"></textarea>
-      <div class="f" style="margin-top:14px;font-size:13px;font-weight:700;color:var(--mute)" id="penlabel">ペンの色</div>
-      <div class="pens" id="pens" role="group" aria-labelledby="penlabel"></div>
+      <textarea id="msg" maxlength="300" placeholder=""></textarea>
     </div>
   </div>
 </section>
 
 <div class="burnbar">
-  <p id="burnhint">曲を1曲以上入れると焼けます。</p>
-  <button class="pill light" id="burn" type="button" disabled>焼いて贈る</button>
+  <p id="burnhint" role="status">1曲以上追加してください</p>
+  <button class="pill light" id="burn" type="button" disabled>リンクを作成</button>
 </div>
 </main>
 
@@ -256,11 +219,11 @@ textarea:focus{background-color:rgba(255,226,122,.12)}
 .share .row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .pill.ghost2{background:#efe5d3;color:var(--ink);box-shadow:none}
 </style>
-<div class="scrim" id="burnModal" data-closed role="dialog" aria-modal="true" aria-labelledby="bt">
+<div class="scrim" id="burnModal" inert tabindex="-1" data-closed role="dialog" aria-modal="true" aria-labelledby="bt">
   <div class="modal">
     <span class="tape" aria-hidden="true"></span>
     <div class="drive"><div class="dye spin fast" id="dye"></div></div>
-    <h3 id="bt">焼いています…</h3>
+    <h3 id="bt">リンクを作成中…</h3>
     <div class="pct num" id="pct">0%</div>
     <div class="prog"><i id="prog"></i></div>
     <p class="st num" id="bst"></p>
@@ -271,7 +234,7 @@ textarea:focus{background-color:rgba(255,226,122,.12)}
         <a class="pill ghost2" id="toLine" target="_blank" rel="noopener">LINEで贈る</a>
       </div>
       <a class="pill" id="openGift">受け取り画面を見る</a>
-      <button class="pill ghost2" id="closeBurn" type="button">閉じて続ける</button>
+      <button class="pill ghost2" id="closeBurn" type="button">編集に戻る</button>
     </div>
   </div>
 </div>
@@ -339,7 +302,7 @@ textarea:focus{background-color:rgba(255,226,122,.12)}
 <section id="gift" hidden>
   <div class="closed" id="closed">
     <div class="envelope" id="env"><span class="from" id="efrom"></span><span class="seal" aria-hidden="true"></span><span class="addr" id="eaddr"></span></div>
-    <p>中に、1枚入っています。</p>
+    
     <button class="pill" id="openBtn" type="button">あける</button>
   </div>
   <div class="open pre" id="opened" hidden>
@@ -351,7 +314,7 @@ textarea:focus{background-color:rgba(255,226,122,.12)}
     </div>
     <div class="endnote">
       <p>試聴はApple Musicの30秒プレビューです。</p>
-      <a class="pill light" href="./">自分も1枚焼く</a>
+      <a class="pill light" href="./">プレイリストを作る</a>
     </div>
   </div>
   <div class="dock pre" id="dock" hidden>
@@ -374,6 +337,123 @@ textarea:focus{background-color:rgba(255,226,122,.12)}
 </style>
 <div class="toast" id="toast" data-hidden role="status"><span id="tmsg"></span><button type="button" id="tact" hidden></button></div>
 
+<style>
+:root{--ink:#182135;--mute:#596579;--blue:#3056de;--rule:#e4e8ef;--bar:#19243a;--wood-dk:#3056de;--card:white;--ui:-apple-system,BlinkMacSystemFont,"Hiragino Sans",sans-serif}
+html,body{background:#fff;scroll-padding-block:16px 110px}
+body{background:linear-gradient(#fff 74px,#f6f8fb 74px)}
+header{max-width:1140px;padding:max(15px,env(safe-area-inset-top)) 32px 15px}
+.logo,#sfx{background:none;transform:none;box-shadow:none;padding:0;display:flex;align-items:center;gap:10px}
+.logo{font:800 21px var(--ui);letter-spacing:-.05em}
+.logo:before{content:"";width:30px;height:30px;border-radius:50%;background:radial-gradient(circle,white 11%,transparent 12% 24%,#ffffff85 25% 28%,transparent 29%),conic-gradient(#1935b3,#7ed9ff,#3056de,#3056de,#a2abff,#1935b3)}
+#sfx{color:var(--mute);font-weight:600}
+#sfx:active{transform:scale(.97)}
+#sfx:after{content:"";width:34px;height:20px;border-radius:20px;background:radial-gradient(circle at 10px,white 7px,transparent 8px),#9ca6b6}
+#sfx[aria-pressed=true]:after{background:radial-gradient(circle at 24px,white 7px,transparent 8px),var(--blue)}
+.desk{margin:auto;max-width:1140px;padding:32px 32px calc(128px + env(safe-area-inset-bottom));display:grid;grid-template-columns:5fr 6fr;gap:28px;align-items:start}
+.stage{display:grid;justify-items:center;align-content:center;padding:26px 0 20px;border-radius:24px;background:radial-gradient(#768bbe35 .85px,transparent 1px) 0 0/16px 16px,linear-gradient(145deg,#edf2ff,#dce7fe);position:sticky;top:18px}
+.tabs{display:flex;background:#cbd6ebc9;padding:4px;border-radius:15px}
+.tabs button{min-height:44px;min-width:114px;font-weight:650;font-size:14px;border-radius:11px;color:#44526b}
+.tabs button[aria-pressed=true]{background:white;color:var(--blue);box-shadow:0 2px 5px #25397420}
+#preview{height:clamp(350px,47dvh,445px);display:grid;place-items:center}
+#preview .player{--s:clamp(174px,23dvh,210px)}
+#preview .pad>*{min-height:0;min-width:0}
+#preview .case{--s:min(33vw,37dvh,350px);transform:rotate(-6deg)}
+.case{background:linear-gradient(120deg,#ffffffcf,#ffffff35 32%,#b1bfd2a6 70%,#fff9),#cdd6ea;box-shadow:inset 0 0 0 2px #ffffffdc,inset 0 0 0 4px #8596af80,inset 0 0 0 7px #fff8,0 2px 1px #7383a3,0 8px 12px -6px #19284755,0 25px 30px -15px #23345970}
+.case:before{width:9%;background:repeating-linear-gradient(90deg,#26334e,#59647e 1px,#19233a 2px,#1c2741 4px);box-shadow:2px 0 #fff9,4px 0 #66779480}
+.case:after{content:"";position:absolute;inset:2% 1.5% 2% 11%;border:1px solid #fff9;box-shadow:inset 0 0 4px #40577e77;border-radius:3px;pointer-events:none}
+.disc{background:radial-gradient(circle,#a0adcb 8%,#fff9 8.6% 12%,#8695b5 12.6%,#ffffffcd 13% 15%,#788aab88 15.6%,transparent 16.2% 67%,#fff9 68%,#94a2b8 69%,#fff 70%),repeating-radial-gradient(#fff2 0 .5px,transparent 1px 2px),conic-gradient(from 31deg,#b7c4dd,#baeaff 7%,#cbfff0 10%,#fff7c8 13%,#f9ccec 16%,#bac3e3 21%,#f8faff 33%,#afbdd7 46%,#b0deff 54%,#cbffea 59%,#fff5c5 62%,#ffc7ec 66%,#bec9eb 70%,white 86%,#b7c4dd)}
+.ghost{opacity:.58}
+.palette,.pens{display:flex;align-items:center}
+.palette{gap:10px;font-size:13px;font-weight:600;color:#465771}
+.pens button{width:44px;height:44px;display:grid;place-items:center;padding:0}
+.pens button:before{content:"";width:26px;height:26px;border-radius:50%;background:var(--c);box-shadow:inset 0 0 0 1px #19243a20}
+.pens button[aria-pressed=true]:before{box-shadow:0 0 0 3px white,0 0 0 5px #304266}
+.papers{background:white;border-radius:22px;box-shadow:0 2px 6px #25397409,0 0 0 1px #25397409;padding:0 28px}
+.sheet{padding:24px 0;box-shadow:none;background:white}
+.sheet+.sheet{border-top:1px solid var(--rule)}
+.sheet h2{display:flex;justify-content:space-between;align-items:center;font-size:18px;margin-bottom:16px}
+.sheet small,.count{font:500 12px var(--ui);color:var(--mute);font-variant-numeric:tabular-nums}
+.sheet .tape,.modal .tape{display:none}
+.sheet input,.sheet textarea,.linkbox input{border:1px solid #dae0e9;border-radius:11px;font:400 16px/1.5 var(--ui)!important;padding:11px 13px;background:#fafbfd}
+.sheet textarea{min-height:100px}
+.sheet :is(input,textarea):focus{border-color:var(--blue);box-shadow:0 0 0 3px #3056de18;background:white}
+.sheet label.f{display:block;margin:15px 0 6px;color:#404d62}
+.sheet .two input{margin-top:6px}
+.search{display:flex;gap:8px}
+.search button,.ic.add,#burn,.modal .pill:not(.ghost2){background:var(--blue);color:white}
+.search button{width:50px;flex:none;display:grid;place-items:center;border-radius:12px}
+#q{background-color:#f3f6fb;border-color:transparent}
+#q:focus{border-color:var(--blue)}
+#shint:empty,#results:empty{display:none}
+#shint{font-size:13px;min-height:24px;padding-right:98px;overflow-wrap:anywhere}
+#fold{position:absolute;right:0;top:113px;height:44px;color:var(--blue);font-size:13px;font-weight:600}
+#results{max-height:min(44dvh,390px);overflow:auto;margin-top:4px}
+.row{gap:6px;padding:8px 0}
+.row .tx{padding-left:5px}
+.row .tx b,.row .no{font:600 15px/1.45 var(--ui)}
+.row .no{width:20px}
+.row .ic.add{background:#edf2ff;color:var(--blue)}
+.row .ic.added,.row .ic.on{background:#def6ef;color:#10725a;opacity:1}
+.empty{background:#f6f8fb;text-align:center;border-radius:12px;padding:18px 4px;font:14px var(--ui)}
+.burnbar{position:fixed;bottom:0;left:0;right:0;padding:12px max(32px,calc((100% - 1076px)/2)) max(12px,env(safe-area-inset-bottom));background:#ffffffef;backdrop-filter:blur(14px);box-shadow:0 -1px #19243a12;display:flex;justify-content:space-between;align-items:center;gap:10px;z-index:5}
+.burnbar p{font-size:14px;margin:0;color:var(--mute);font-variant-numeric:tabular-nums}
+#burn{flex:none;min-width:190px;border-radius:13px;box-shadow:none}
+#burn:disabled{background:#e7ebf2;color:#637089;opacity:1}
+.modal,.toast{border-radius:18px}
+.linkbox button{flex:none}
+.modal h3{font:700 20px var(--ui)}
+.modal .drive{width:128px}
+.modal:has(.share:not([hidden])) :is(.drive,.pct,.prog){display:none}
+:focus-visible{outline-color:#5078ff}
+#gift{--cream:#1a2945;--wood:#e4e9f1;padding-bottom:calc(190px + env(safe-area-inset-bottom))}
+#gift .dock,#gift .pill{--cream:#fff}
+#gift .pill.light{background:white}
+#gift .to-line{text-shadow:none}
+@media(hover:hover) and (pointer:fine){
+ .row:hover{background:#f6f8ff}
+ .ic.add:hover:not(:disabled){background:#dce6ff}
+ #burn:hover:enabled,.search button:hover{background:#2445bd}
+}
+@media(max-width:850px){
+ .desk{grid-template-columns:1fr;max-width:640px;padding:12px 14px calc(110px + env(safe-area-inset-bottom));gap:14px}
+ header{padding: max(8px,env(safe-area-inset-top)) 18px 8px}
+ body{background:linear-gradient(white 60px,#f6f8fb 60px)}
+ .stage{position:static;padding:12px 0 6px;border-radius:18px}
+ #preview{height:208px}
+ #preview .case{--s:174px}
+ #preview .player{--s:105px}
+ #preview .screen{padding:5px;gap:2px}
+ #preview .np,#preview .bar{font-size:9px}
+ .tabs{padding:3px}
+ .tabs button{min-width:106px}
+ .papers{padding:0 16px;border-radius:18px}
+ .sheet{padding:20px 0}
+ .sheet h2{font-size:17px;margin-bottom:12px}
+ #fold{top:104px}
+ .burnbar{padding:10px 16px max(10px,env(safe-area-inset-bottom))}
+ .burnbar p{font-size:12px}
+ #burn{min-width:0;padding:0 16px;font-size:14px}
+ .palette{gap:4px;font-size:12px}
+ .row{gap:3px}
+ .logo{font-size:18px}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}button:active:not(:disabled){transform:none}}
+.count{float:right;line-height:1.6}
+.note{display:grid;grid-template-columns:1fr auto;align-items:center}
+.note h2,.search,#results{grid-column:1/-1}
+#fold{position:static;margin-top:4px}
+#shint{padding:0;min-height:0;margin:4px 0 0}
+#shint:not(:empty){min-height:44px;display:flex;align-items:center}
+.row .tx b{white-space:normal;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+#gift .side{min-width:0}
+@media(max-width:480px){
+ #gift .dock{width:calc(100% - 16px);padding:12px}
+ #gift .dock .top{gap:4px}
+}
+.pill.ghost2{background:#eef2f9}
+.scrim[data-closed]{visibility:hidden;transition:opacity 160ms var(--ease-out),visibility 0s 160ms}
+@media(max-width:850px) and (max-height:510px){.burnbar{position:static}.desk{padding-bottom:20px}}
+</style>
 <audio id="au" preload="none"></audio>
 
 <script>
@@ -410,7 +490,7 @@ function humStart(){if(!sfxOn)return;const a=ctx();if(!a)return;const len=a.samp
 function humStop(){if(!hum||!ac)return;const{n,o,g}=hum;g.gain.linearRampToValueAtTime(0,ac.currentTime+.3);n.stop(ac.currentTime+.35);o.stop(ac.currentTime+.35);hum=null}
 function chime(){blip(784,.25,.06);setTimeout(()=>blip(1175,.4,.06),140)}
 const sfxBtn=$('sfx');
-const paintSfx=()=>{sfxBtn.textContent=sfxOn?'音 ON':'音 OFF';sfxBtn.setAttribute('aria-pressed',sfxOn)};
+const paintSfx=()=>{sfxBtn.textContent=sfxOn?'効果音 ON':'効果音 OFF';sfxBtn.setAttribute('aria-pressed',sfxOn)};
 paintSfx();
 sfxBtn.onclick=()=>{sfxOn=!sfxOn;paintSfx();try{localStorage.setItem('osw-sfx',sfxOn?'1':'0')}catch(e){}if(sfxOn)blip()};
 
@@ -428,7 +508,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)clearTimeou
 function jsonp(url){return new Promise((res,rej)=>{
   const cb='osw'+Date.now()+Math.floor(Math.random()*1e6),s=document.createElement('script');
   const clean=()=>{clearTimeout(t);try{delete window[cb]}catch(e){window[cb]=undefined}s.remove()};
-  const t=setTimeout(()=>{clean();rej(new Error('timeout'))},9000);
+  const t=setTimeout(()=>{clean();rej(new Error('timeout'))},15000);
   window[cb]=d=>{clean();res(d)};s.onerror=()=>{clean();rej(new Error('net'))};
   s.src=url+(url.includes('?')?'&':'?')+'callback='+cb;document.head.appendChild(s);
 })}
@@ -460,6 +540,7 @@ function playerHTML(o){
 /* =====================================================
    受け取る
    ===================================================== */
+const fmt=s=>`${Math.floor(s/60)}:${String(Math.floor(s%60)).padStart(2,'0')}`;
 const params=new URLSearchParams(location.search);
 if(params.get('g'))initGift(params.get('g'));else initMake();
 
@@ -526,7 +607,7 @@ function initGift(code){
   }
   function toggle(){if(!au.src){play(cur,false);return}au.paused?au.play().catch(()=>{}):au.pause()}
   const spinEl=()=>$('gdevice').querySelector('.disc');
-  const fmt=s=>`${Math.floor(s/60)}:${String(Math.floor(s%60)).padStart(2,'0')}`;
+
   au.onplay=()=>{$('gppi').innerHTML=SVG.pause;$('gplay').setAttribute('aria-label','一時停止');spinEl()?.classList.remove('paused')};
   au.onpause=()=>{$('gppi').innerHTML=SVG.play;$('gplay').setAttribute('aria-label','再生');spinEl()?.classList.add('paused')};
   au.ontimeupdate=()=>{const d=au.duration||30;$('gbar').style.transform=`scaleX(${Math.min(au.currentTime/d,1)})`;$('gcur').textContent=fmt(au.currentTime);$('gdur').textContent=fmt(d)};
@@ -552,57 +633,96 @@ function initMake(){
   function preview(){
     const o={title:$('title').value.trim(),to:$('to').value.trim(),fr:$('fr').value.trim(),pen:PENS[S.c][0],body:BODIES[S.c]};
     const first=S.tracks[0];
-    $('preview').innerHTML=S.m==='cd'?caseHTML(o):playerHTML({...o,art:first?.art,name:first?first.name:'まだ空っぽ',sub:first?first.artist:'',pos:S.tracks.length?`1/${S.tracks.length}`:''});
-    $('cap').textContent=S.m==='cd'?'まっさらなCD-Rに、ペンで書いたように残ります。':'受け取った人は十字キーで曲を送れます。';
+    $('preview').innerHTML=S.m==='cd'?caseHTML(o):playerHTML({...o,art:first?.art,name:first?first.name:'曲未選択',sub:first?first.artist:'',pos:S.tracks.length?`1/${S.tracks.length}`:''});
   }
   function renderMedia(){document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===S.m));$('penlabel').textContent=S.m==='cd'?'ペンの色':'本体の色'}
-  function renderPens(){$('pens').innerHTML=PENS.map((p,i)=>`<button type="button" style="--c:${S.m==='cd'?p[0]:BODIES[i]}" aria-pressed="${i===S.c}" aria-label="${p[1]}" data-i="${i}"></button>`).join('')}
+  function renderPens(){$('pens').innerHTML=PENS.map((p,i)=>`<button type="button" style="--c:${S.m==='cd'?p[0]:BODIES[i]}" aria-pressed="${i===S.c}" aria-label="${S.m==='cd'?p[1]:['白','シルバー','ピンク','ブルー','黒'][i]}" data-i="${i}"></button>`).join('')}
   function renderTracks(newId){
     const cap=CAP[S.m],n=S.tracks.length;
     $('tlcount').textContent=`${n} / ${cap} 曲`;
     $('tracks').innerHTML=n?S.tracks.map((t,i)=>`<li class="row${t.id===newId?' new':''}" data-i="${i}"><span class="no num">${i+1}.</span>${t.thumb?`<img src="${esc(t.thumb)}" alt="" loading="lazy">`:'<span class="ph"></span>'}<span class="tx"><b>${esc(t.name)}</b><span>${esc(t.artist)}</span></span>
       <button class="ic" type="button" data-a="up" aria-label="上へ" ${i===0?'disabled':''}>${ICON.up}</button><button class="ic" type="button" data-a="down" aria-label="下へ" ${i===n-1?'disabled':''}>${ICON.down}</button><button class="ic" type="button" data-a="rm" aria-label="外す">${ICON.x}</button></li>`).join('')
-      :'<li class="empty">まだ何も書いてありません。上で曲をさがして ＋ で入れてください。</li>';
+      :'<li class="empty">検索結果の ＋ で曲を追加</li>';
     const over=n>cap;
     $('burn').disabled=!n||over;
-    $('burnhint').textContent=!n?'曲を1曲以上入れると焼けます。':over?`${S.m==='cd'?'CD-R':'プレーヤー'}は${cap}曲までです。あと${n-cap}曲外してください。`:`${n}曲・約${Math.ceil(n*30/60)}分の試聴になります。`;
-    renderResults(lastResults);preview();save();
+    $('burnhint').textContent=!n?'1曲以上追加してください':over?`${S.m==='cd'?'CD-R':'プレーヤー'}は${cap}曲までです。あと${n-cap}曲外してください。`:`${n}曲・試聴 ${fmt(n*30)}`;
+    syncResults();preview();save();
   }
   function renderResults(list){
     lastResults=list;
-    const have=new Set(S.tracks.map(t=>t.id)),full=S.tracks.length>=CAP[S.m];
+    $('fold').hidden=!list.length;
+    expand(true);
+
     $('results').innerHTML=list.map(t=>`<li class="row" data-id="${t.id}">${t.thumb?`<img src="${esc(t.thumb)}" alt="" loading="lazy">`:'<span class="ph"></span>'}<span class="tx"><b>${esc(t.name)}</b><span>${esc(t.artist)}</span></span>
       ${t.prev?`<button class="ic${playingId===t.id?' on':''}" type="button" data-a="pv" aria-label="${playingId===t.id?'試聴を止める':'試聴'}">${playingId===t.id?ICON.pause:ICON.play}</button>`:''}
-      <button class="ic add" type="button" data-a="add" aria-label="${have.has(t.id)?'追加済み':'追加'}" ${have.has(t.id)||full?'disabled':''}>${have.has(t.id)?ICON.check:ICON.plus}</button></li>`).join('');
+      <button class="ic add" type="button" data-a="add" aria-label="追加">${ICON.plus}</button></li>`).join('');
+    $('results').scrollTop=0;syncResults();
   }
 
   /* 検索は何度も使うので、結果は動かさずにすぐ出す */
   let qTimer,qSeq=0;
-  async function search(q){
-    q=q.trim();if(!q){renderResults([]);$('shint').textContent='▶で30秒試聴、＋で曲目に入れられます。';return}
-    const my=++qSeq;$('shint').textContent='さがしています…';
-    try{
-      const d=await jsonp('https://itunes.apple.com/search?country=JP&media=music&entity=song&limit=20&lang=ja_jp&term='+encodeURIComponent(q));
-      if(my!==qSeq)return;
-      const list=(d.results||[]).filter(r=>r.trackId).map(norm);
-      renderResults(list);
-      $('shint').textContent=list.length?`${list.length}件見つかりました`:`「${q}」は見つかりませんでした。別の言い方で試してみてください。`;
-    }catch(e){if(my===qSeq)$('shint').textContent='うまくつながりませんでした。少し待ってもう一度どうぞ。'}
+  function syncResults(){
+    const have=new Set(S.tracks.map(t=>t.id)),full=have.size>=CAP[S.m];
+    for(const row of $('results').children){
+      const id=Number(row.dataset.id),added=have.has(id);
+      const add=row.querySelector('.add'),pv=row.querySelector('[data-a=pv]');
+      add.disabled=added||full;
+      if(add.classList.contains('added')!==added){
+        add.classList.toggle('added',added);
+        add.setAttribute('aria-label',added?'追加済み':'追加');
+        add.innerHTML=added?ICON.check:ICON.plus;
+      }
+      const on=id===playingId;
+      if(pv&&pv.classList.contains('on')!==on){
+        pv.classList.toggle('on',on);
+        pv.setAttribute('aria-label',on?'試聴を止める':'試聴');
+        pv.innerHTML=on?ICON.pause:ICON.play;
+      }
+    }
   }
-  $('q').addEventListener('input',e=>{clearTimeout(qTimer);qTimer=setTimeout(()=>search(e.target.value),450)});
+  function expand(open){
+    $('results').hidden=!open;
+    $('fold').setAttribute('aria-expanded',open);
+    $('fold').textContent=open?'結果を閉じる':'結果を表示';
+    if(!open&&playingId){au.pause();playingId=null;syncResults()}
+  }
+  $('fold').onclick=()=>expand($('results').hidden);
+  function resetSearch(){
+    clearTimeout(qTimer);qSeq++;
+    if(playingId){au.pause();playingId=null}
+    renderResults([]);$('shint').textContent='';
+  }
+
+  async function search(q){
+    q=q.trim();resetSearch();if(!q)return;
+    const my=qSeq;$('shint').textContent='検索中…';
+    try{
+      const d=await jsonp('https://itunes.apple.com/search?country=JP&media=music&entity=song&limit=200&lang=ja_jp&term='+encodeURIComponent(q));
+      if(my!==qSeq)return;
+      const list=[...new Map((d.results||[]).filter(r=>r.trackId).map(r=>[r.trackId,norm(r)])).values()];
+      renderResults(list);
+      $('shint').textContent=list.length?`${list.length}件`:'該当する曲がありません';
+    }catch(e){if(my===qSeq)$('shint').textContent='検索できませんでした。再度お試しください。'}
+  }
+  function schedule(e){
+    resetSearch();
+    if(!e.isComposing&&$('q').value.trim())qTimer=setTimeout(()=>search($('q').value),350);
+  }
+  $('q').addEventListener('input',schedule);
+  $('q').addEventListener('compositionend',schedule);
   $('sform').addEventListener('submit',e=>{e.preventDefault();clearTimeout(qTimer);search($('q').value);$('q').blur()});
 
   $('results').onclick=e=>{
     const b=e.target.closest('button');if(!b)return;const id=+b.closest('li').dataset.id,t=lastResults.find(x=>x.id===id);if(!t)return;
     if(b.dataset.a==='pv'){
-      if(playingId===id){au.pause();playingId=null}else{au.src=t.prev;au.play().catch(()=>{});playingId=id}
-      renderResults(lastResults);
+      if(playingId===id){au.pause();playingId=null}else{au.src=t.prev;playingId=id;au.play().catch(()=>{if(playingId===id){playingId=null;syncResults();toast('試聴できませんでした')}})}
+      syncResults();
     }else if(b.dataset.a==='add'){
       if(S.tracks.some(x=>x.id===id)||S.tracks.length>=CAP[S.m])return;
       S.tracks.push(t);blip(660,.05);renderTracks(id);
     }
   };
-  au.onended=()=>{playingId=null;renderResults(lastResults)};
+  au.onended=()=>{playingId=null;syncResults()};
 
   $('tracks').onclick=e=>{
     const b=e.target.closest('button');if(!b)return;const i=+b.closest('li').dataset.i;
@@ -619,14 +739,14 @@ function initMake(){
   /* 焼く：めったに見ない場面なので演出してよい */
   let burning=false;
   $('burn').onclick=()=>{
-    if(burning||!S.tracks.length)return;burning=true;au.pause();playingId=null;renderResults(lastResults);
+    if(burning||!S.tracks.length)return;burning=true;au.pause();playingId=null;syncResults();
     const data={m:S.m,t:clip($('title').value,30),to:clip($('to').value,20),fr:clip($('fr').value,20),msg:clip($('msg').value,300),c:S.c,d:today(),i:S.tracks.map(t=>t.id)};
     const url=location.origin+location.pathname+'?g='+enc(data);
-    const M=$('burnModal');M.removeAttribute('data-closed');$('share').hidden=true;$('bt').textContent='焼いています…';
+    const M=$('burnModal');M.removeAttribute('data-closed');M.inert=false;$('make').inert=true;document.querySelector('header').inert=true;M.focus();$('share').hidden=true;$('bt').textContent='リンクを作成中…';
     $('dye').classList.remove('paused');ctx();humStart();
-    const total=Math.min(2600+S.tracks.length*260,6500),t0=performance.now(),dye=$('dye'),bar=$('prog');
+    const total=matchMedia('(prefers-reduced-motion:reduce)').matches?1:680,t0=performance.now(),dye=$('dye'),bar=$('prog');
     const step=now=>{
-      const p=Math.min((now-t0)/total,1);
+      const p=Math.max(0,Math.min((now-t0)/total,1));
       dye.style.setProperty('--p',p.toFixed(3));bar.style.transform=`scaleX(${p})`;$('pct').textContent=Math.floor(p*100)+'%';
       const k=Math.min(S.tracks.length,Math.floor(p*S.tracks.length)+1);
       $('bst').textContent=p<1?`トラック ${k} / ${S.tracks.length}　${S.tracks[k-1]?.name||''}`:'';
@@ -635,9 +755,9 @@ function initMake(){
     requestAnimationFrame(step);
     function done(){
       humStop();chime();$('dye').classList.add('paused');
-      $('bt').textContent='焼きあがりました';$('bst').textContent='このリンクを送れば届きます。中身はあとから変えられないので、直したいときはもう一度焼いてください。';
+      $('bt').textContent='リンクを作成しました';$('bst').textContent='編集後はリンクを作り直してください。';
       $('link').value=url;
-      const msg=`${data.to?data.to+'。':''}1枚焼いたよ`;
+      const msg=`${data.to?data.to+'。':''}プレイリストを作ったよ`;
       $('toX').href='https://twitter.com/intent/tweet?text='+encodeURIComponent(msg)+'&url='+encodeURIComponent(url);
       $('toLine').href='https://line.me/R/share?text='+encodeURIComponent(msg+'\n'+url);
       $('openGift').href=url;
@@ -646,7 +766,7 @@ function initMake(){
   };
   $('copy').onclick=async()=>{try{await navigator.clipboard.writeText($('link').value);toast('リンクをコピーしました')}catch(e){$('link').select();toast('長押しでコピーしてください')}};
   $('link').onclick=e=>e.target.select();
-  const closeBurn=()=>{if(burning)return;$('burnModal').setAttribute('data-closed','');$('burn').focus()};
+  const closeBurn=()=>{if(burning||$('burnModal').inert)return;$('burnModal').inert=true;$('make').inert=false;document.querySelector('header').inert=false;$('burnModal').setAttribute('data-closed','');$('burn').focus()};
   $('closeBurn').onclick=closeBurn;
   $('burnModal').onclick=e=>{if(e.target===$('burnModal'))closeBurn()};
   document.addEventListener('keydown',e=>{if(e.key==='Escape')closeBurn()});
