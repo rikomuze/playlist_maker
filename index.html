@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
-<meta name="theme-color" content="#ffffff">
+<meta name="theme-color" content="#bc895c">
 <title>おすそわけ盤</title>
 <meta name="description" content="プレイリストに手紙を添えてリンクで共有できます。各曲30秒の試聴に対応。">
 <meta property="og:title" content="おすそわけ盤">
@@ -167,6 +167,7 @@ textarea:focus{background-color:rgba(255,226,122,.12)}
         <button type="submit" aria-label="さがす"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg></button>
       </form>
       <p class="hint" id="shint" role="status"></p><button type="button" id="fold" hidden aria-controls="results">結果を閉じる</button>
+      <input type="search" hidden id="refine" aria-label="検索結果を絞り込む" placeholder="曲名・アルバム名で絞り込み" autocomplete="off">
       <ul class="list" id="results" aria-label="検索結果"></ul>
     </div>
 
@@ -338,22 +339,57 @@ textarea:focus{background-color:rgba(255,226,122,.12)}
 <div class="toast" id="toast" data-hidden role="status"><span id="tmsg"></span><button type="button" id="tact" hidden></button></div>
 
 <style>
-:root{--ink:#182135;--mute:#596579;--blue:#3056de;--rule:#e4e8ef;--bar:#19243a;--wood-dk:#3056de;--card:white;--ui:-apple-system,BlinkMacSystemFont,"Hiragino Sans",sans-serif}
-html,body{background:#fff;scroll-padding-block:16px 110px}
-body{background:linear-gradient(#fff 74px,#f6f8fb 74px)}
-header{max-width:1140px;padding:max(15px,env(safe-area-inset-top)) 32px 15px}
-.logo,#sfx{background:none;transform:none;box-shadow:none;padding:0;display:flex;align-items:center;gap:10px}
-.logo{font:800 21px var(--ui);letter-spacing:-.05em}
-.logo:before{content:"";width:30px;height:30px;border-radius:50%;background:radial-gradient(circle,white 11%,transparent 12% 24%,#ffffff85 25% 28%,transparent 29%),conic-gradient(#1935b3,#7ed9ff,#3056de,#3056de,#a2abff,#1935b3)}
-#sfx{color:var(--mute);font-weight:600}
+:root{--ink:#362921;--mute:#705e50;--accent:#a43c26;--bar:#352923;--rule:#ded8cb;--paper:#fffdf5;--card:#fcf5e5;--shadow:0 1px 1px #3917004d,0 4px 6px -3px #44240b55,0 15px 22px -12px #3a160755}
+html{scroll-padding-block:16px 112px}
+body{background-color:#c79364;
+ background-image:radial-gradient(ellipse at 30% 0,#ffdda568,transparent 65%),url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1920' height='540'%3E%3Cfilter id='w'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.004 .19' numOctaves='4' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .24 0 0 0 0 .09 0 0 0 0 .01 0 .86 0 0 -.28'/%3E%3C/filter%3E%3Cpath filter='url(%23w)' d='M0 0h1920v540H0z'/%3E%3C/svg%3E"),repeating-linear-gradient(0deg,#673f2855 0 1px,#ffd49844 1px 2px,#82542d10 3px,transparent 26px,#fff2c014 168px,#653a211a 179px,#52250930 180px)}
+header{max-width:1140px;padding:24px 32px 10px}
+.logo{display:flex;gap:9px;align-items:center;font-size:23px;letter-spacing:.025em;padding:11px 20px;background:#fff0bbeb;clip-path:polygon(0 0,100% 0,99% 20%,100% 35%,99% 55%,100% 85%,99% 100%,0 100%,1% 75%,0 50%,1% 28%)}
+.logo:before{content:"";width:25px;height:25px;border-radius:50%;background:radial-gradient(circle,#fff3c9 12%,#a73c25 14% 29%,#fff3c9 30% 34%,#a73c25 35% 52%,#d46446 54% 57%,#a73c25 59%)}
+#sfx,.tabs,.burnbar{background:#30211be8;color:#fffaec;box-shadow:inset 0 1px #ffffff42,0 2px 3px #35190040,0 8px 18px -8px #32150788;backdrop-filter:blur(15px);border-radius:99px}
+#sfx{display:flex;align-items:center;gap:8px;transform:none;font-weight:700}
 #sfx:active{transform:scale(.97)}
-#sfx:after{content:"";width:34px;height:20px;border-radius:20px;background:radial-gradient(circle at 10px,white 7px,transparent 8px),#9ca6b6}
-#sfx[aria-pressed=true]:after{background:radial-gradient(circle at 24px,white 7px,transparent 8px),var(--blue)}
+#sfx:before{content:"";width:7px;height:7px;border-radius:50%;background:#938679}
+#sfx[aria-pressed=true]:before{background:#ffc873;box-shadow:0 0 7px #ffa834}
+.stage{display:grid;justify-items:center;align-content:center;padding:4px 0;position:sticky;top:20px}
+.tabs{display:flex;padding:4px}
+.tabs button{min-height:44px;min-width:118px;font-size:15px;font-weight:700;border-radius:50px}
+.tabs button[aria-pressed=true],#burn{background:#fff8e8;color:var(--ink);box-shadow:0 2px 3px #14090040}
+.palette{background:var(--paper);color:var(--ink);gap:10px;padding:5px 14px 5px 18px;border-radius:4px;box-shadow:var(--shadow);font-size:14px;font-weight:700;transform:rotate(1deg)}
+.papers{display:grid;gap:26px}
+.sheet{border-radius:3px;padding:24px 26px}
+.sheet h2{font:600 22px/1.3 var(--hand);display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:14px}
+.sheet small,.count{font:500 13px/1.5 var(--ui);letter-spacing:.02em;color:var(--mute);font-variant-numeric:tabular-nums}
+.sheet .tape{background:#f9d179bd;width:88px;margin-left:-44px;transform:rotate(-5deg)}
+.card{background:var(--card);transform:rotate(.45deg)}
+.card .tape{background:#c7d6b8d9;transform:rotate(4deg)}
+.leaf{padding-left:46px;background-image:linear-gradient(90deg,transparent 30px,#dc817e88 30px 31px,transparent 31px);transform:rotate(-.4deg)}
+.leaf:before{content:"";position:absolute;left:10px;top:36px;width:9px;height:9px;border-radius:50%;background:#b07c4f;box-shadow:inset 0 1px 3px #4f3119,0 96px #b07c4f,0 192px #b07c4f,0 288px #b07c4f}
+.sheet label.f{display:block;margin:14px 0 0}
+.sheet textarea{min-height:104px}
+.sheet input::placeholder{color:#87796d}
+.search button,.ic.add,.modal .pill:not(.ghost2){background:var(--accent);color:white}
+.search button{width:48px;height:48px;flex:none;display:grid;place-items:center;border-radius:50%;box-shadow:inset 0 1px #ffffff4d,0 2px 3px #660e0026}
+#q,#refine,.linkbox input{background:#f5f0e4;box-shadow:inset 0 1px 3px #63411b21;border:1px solid #62462026;border-radius:12px;padding:10px 14px;font-size:16px}
+#refine{grid-column:1/-1;margin-bottom:6px;background:transparent;box-shadow:none}
+#q:focus,#refine:focus{border-color:var(--accent);background:white;box-shadow:0 0 0 3px #b8482317}
+.sheet .rating{display:inline-block;font:700 10px/14px system-ui;color:white;background:#726254;width:14px;text-align:center;border-radius:3px;margin-left:5px;vertical-align:2px}
+.row .ic.add{background:#f8e7df;color:var(--accent)}
+.empty{font:16px var(--hand);text-align:center;padding:15px 0;border-block:1px solid #dccdbb}
+.burnbar{position:fixed;bottom:max(14px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);width:min(540px,calc(100% - 24px));padding:8px 8px 8px 22px;display:flex;justify-content:space-between;align-items:center;gap:8px;z-index:5;border-radius:20px}
+.burnbar p{font-size:14px;margin:0;font-variant-numeric:tabular-nums}
+#burn{flex:none;min-width:168px;border-radius:14px}
+#burn:disabled{background:#58483e;color:#eadfd1;opacity:1;box-shadow:none}
+#gift{padding-bottom:calc(190px + env(safe-area-inset-bottom))}
+:focus-visible{outline-color:#96432e}
+@media(hover:hover) and (pointer:fine){
+ .row:hover{background:#f6eddc}
+ .ic.add:hover:not(:disabled){background:#f7d4bc}
+ #burn:hover:enabled{background:#ffe8ab}
+ .search button:hover{background:#8b2c1b}
+ .tabs button[aria-pressed=false]:hover{background:#ffffff18;color:white}
+}
 .desk{margin:auto;max-width:1140px;padding:32px 32px calc(128px + env(safe-area-inset-bottom));display:grid;grid-template-columns:5fr 6fr;gap:28px;align-items:start}
-.stage{display:grid;justify-items:center;align-content:center;padding:26px 0 20px;border-radius:24px;background:radial-gradient(#768bbe35 .85px,transparent 1px) 0 0/16px 16px,linear-gradient(145deg,#edf2ff,#dce7fe);position:sticky;top:18px}
-.tabs{display:flex;background:#cbd6ebc9;padding:4px;border-radius:15px}
-.tabs button{min-height:44px;min-width:114px;font-weight:650;font-size:14px;border-radius:11px;color:#44526b}
-.tabs button[aria-pressed=true]{background:white;color:var(--blue);box-shadow:0 2px 5px #25397420}
 #preview{height:clamp(350px,47dvh,445px);display:grid;place-items:center}
 #preview .player{--s:clamp(174px,23dvh,210px)}
 #preview .pad>*{min-height:0;min-width:0}
@@ -364,60 +400,28 @@ header{max-width:1140px;padding:max(15px,env(safe-area-inset-top)) 32px 15px}
 .disc{background:radial-gradient(circle,#a0adcb 8%,#fff9 8.6% 12%,#8695b5 12.6%,#ffffffcd 13% 15%,#788aab88 15.6%,transparent 16.2% 67%,#fff9 68%,#94a2b8 69%,#fff 70%),repeating-radial-gradient(#fff2 0 .5px,transparent 1px 2px),conic-gradient(from 31deg,#b7c4dd,#baeaff 7%,#cbfff0 10%,#fff7c8 13%,#f9ccec 16%,#bac3e3 21%,#f8faff 33%,#afbdd7 46%,#b0deff 54%,#cbffea 59%,#fff5c5 62%,#ffc7ec 66%,#bec9eb 70%,white 86%,#b7c4dd)}
 .ghost{opacity:.58}
 .palette,.pens{display:flex;align-items:center}
-.palette{gap:10px;font-size:13px;font-weight:600;color:#465771}
 .pens button{width:44px;height:44px;display:grid;place-items:center;padding:0}
 .pens button:before{content:"";width:26px;height:26px;border-radius:50%;background:var(--c);box-shadow:inset 0 0 0 1px #19243a20}
-.pens button[aria-pressed=true]:before{box-shadow:0 0 0 3px white,0 0 0 5px #304266}
-.papers{background:white;border-radius:22px;box-shadow:0 2px 6px #25397409,0 0 0 1px #25397409;padding:0 28px}
-.sheet{padding:24px 0;box-shadow:none;background:white}
-.sheet+.sheet{border-top:1px solid var(--rule)}
-.sheet h2{display:flex;justify-content:space-between;align-items:center;font-size:18px;margin-bottom:16px}
-.sheet small,.count{font:500 12px var(--ui);color:var(--mute);font-variant-numeric:tabular-nums}
-.sheet .tape,.modal .tape{display:none}
-.sheet input,.sheet textarea,.linkbox input{border:1px solid #dae0e9;border-radius:11px;font:400 16px/1.5 var(--ui)!important;padding:11px 13px;background:#fafbfd}
-.sheet textarea{min-height:100px}
-.sheet :is(input,textarea):focus{border-color:var(--blue);box-shadow:0 0 0 3px #3056de18;background:white}
-.sheet label.f{display:block;margin:15px 0 6px;color:#404d62}
+.pens button[aria-pressed=true]:before{box-shadow:0 0 0 3px white,0 0 0 5px #42342a}
 .sheet .two input{margin-top:6px}
 .search{display:flex;gap:8px}
-.search button,.ic.add,#burn,.modal .pill:not(.ghost2){background:var(--blue);color:white}
-.search button{width:50px;flex:none;display:grid;place-items:center;border-radius:12px}
-#q{background-color:#f3f6fb;border-color:transparent}
-#q:focus{border-color:var(--blue)}
 #shint:empty,#results:empty{display:none}
 #shint{font-size:13px;min-height:24px;padding-right:98px;overflow-wrap:anywhere}
-#fold{position:absolute;right:0;top:113px;height:44px;color:var(--blue);font-size:13px;font-weight:600}
+#fold{position:absolute;right:0;top:113px;height:44px;color:var(--accent);font-size:13px;font-weight:600}
 #results{max-height:min(44dvh,390px);overflow:auto;margin-top:4px}
 .row{gap:6px;padding:8px 0}
 .row .tx{padding-left:5px}
 .row .tx b,.row .no{font:600 15px/1.45 var(--ui)}
 .row .no{width:20px}
-.row .ic.add{background:#edf2ff;color:var(--blue)}
 .row .ic.added,.row .ic.on{background:#def6ef;color:#10725a;opacity:1}
-.empty{background:#f6f8fb;text-align:center;border-radius:12px;padding:18px 4px;font:14px var(--ui)}
-.burnbar{position:fixed;bottom:0;left:0;right:0;padding:12px max(32px,calc((100% - 1076px)/2)) max(12px,env(safe-area-inset-bottom));background:#ffffffef;backdrop-filter:blur(14px);box-shadow:0 -1px #19243a12;display:flex;justify-content:space-between;align-items:center;gap:10px;z-index:5}
-.burnbar p{font-size:14px;margin:0;color:var(--mute);font-variant-numeric:tabular-nums}
-#burn{flex:none;min-width:190px;border-radius:13px;box-shadow:none}
-#burn:disabled{background:#e7ebf2;color:#637089;opacity:1}
 .modal,.toast{border-radius:18px}
 .linkbox button{flex:none}
 .modal h3{font:700 20px var(--ui)}
 .modal .drive{width:128px}
 .modal:has(.share:not([hidden])) :is(.drive,.pct,.prog){display:none}
-:focus-visible{outline-color:#5078ff}
-#gift{--cream:#1a2945;--wood:#e4e9f1;padding-bottom:calc(190px + env(safe-area-inset-bottom))}
-#gift .dock,#gift .pill{--cream:#fff}
-#gift .pill.light{background:white}
-#gift .to-line{text-shadow:none}
-@media(hover:hover) and (pointer:fine){
- .row:hover{background:#f6f8ff}
- .ic.add:hover:not(:disabled){background:#dce6ff}
- #burn:hover:enabled,.search button:hover{background:#2445bd}
-}
 @media(max-width:850px){
- .desk{grid-template-columns:1fr;max-width:640px;padding:12px 14px calc(110px + env(safe-area-inset-bottom));gap:14px}
+ .desk{grid-template-columns:1fr;max-width:640px;padding:12px 14px calc(110px + env(safe-area-inset-bottom));gap:26px}
  header{padding: max(8px,env(safe-area-inset-top)) 18px 8px}
- body{background:linear-gradient(white 60px,#f6f8fb 60px)}
  .stage{position:static;padding:12px 0 6px;border-radius:18px}
  #preview{height:208px}
  #preview .case{--s:174px}
@@ -426,16 +430,10 @@ header{max-width:1140px;padding:max(15px,env(safe-area-inset-top)) 32px 15px}
  #preview .np,#preview .bar{font-size:9px}
  .tabs{padding:3px}
  .tabs button{min-width:106px}
- .papers{padding:0 16px;border-radius:18px}
- .sheet{padding:20px 0}
- .sheet h2{font-size:17px;margin-bottom:12px}
- #fold{top:104px}
- .burnbar{padding:10px 16px max(10px,env(safe-area-inset-bottom))}
  .burnbar p{font-size:12px}
  #burn{min-width:0;padding:0 16px;font-size:14px}
  .palette{gap:4px;font-size:12px}
  .row{gap:3px}
- .logo{font-size:18px}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important}button:active:not(:disabled){transform:none}}
 .count{float:right;line-height:1.6}
@@ -450,9 +448,22 @@ header{max-width:1140px;padding:max(15px,env(safe-area-inset-top)) 32px 15px}
  #gift .dock{width:calc(100% - 16px);padding:12px}
  #gift .dock .top{gap:4px}
 }
-.pill.ghost2{background:#eef2f9}
 .scrim[data-closed]{visibility:hidden;transition:opacity 160ms var(--ease-out),visibility 0s 160ms}
-@media(max-width:850px) and (max-height:510px){.burnbar{position:static}.desk{padding-bottom:20px}}
+@media(max-width:850px){
+ header{padding-top:max(14px,env(safe-area-inset-top))}
+ .logo{font-size:18px;padding:10px 12px}
+ .logo:before{width:20px;height:20px}
+ .stage{padding:0}
+ .palette{padding:3px 9px}
+ .sheet{padding:22px 16px 18px}
+ .sheet h2{font-size:19px;margin-bottom:12px}
+ .sheet small{font-size:12px}
+ .leaf{padding-left:34px;background-position:-7px 0}
+ .leaf:before{left:7px}
+ .burnbar{padding-left:14px}
+}
+@media(max-width:360px){.sheet h2{flex-wrap:wrap}.palette{padding-inline:3px}.sheet small{font-size:11px}}
+@media(prefers-contrast:more){.tabs,#sfx,.burnbar{background:#261a15}}
 </style>
 <audio id="au" preload="none"></audio>
 
@@ -512,7 +523,7 @@ function jsonp(url){return new Promise((res,rej)=>{
   window[cb]=d=>{clean();res(d)};s.onerror=()=>{clean();rej(new Error('net'))};
   s.src=url+(url.includes('?')?'&':'?')+'callback='+cb;document.head.appendChild(s);
 })}
-const norm=r=>({id:r.trackId,name:r.trackName||'(無題)',artist:r.artistName||'',art:(r.artworkUrl100||'').replace('100x100bb','600x600bb'),thumb:r.artworkUrl100||'',prev:r.previewUrl||'',url:r.trackViewUrl||''});
+const norm=r=>({id:r.trackId,album:r.collectionName||'',explicit:r.trackExplicitness==='explicit',name:r.trackName||'(無題)',artist:r.artistName||'',art:(r.artworkUrl100||'').replace('100x100bb','600x600bb'),thumb:r.artworkUrl100||'',prev:r.previewUrl||'',url:r.trackViewUrl||''});
 
 /* ---------- 共有：中身はすべてリンクに入れる ---------- */
 const enc=o=>{const b=new TextEncoder().encode(JSON.stringify(o));let s='';b.forEach(x=>s+=String.fromCharCode(x));return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')};
@@ -653,7 +664,7 @@ function initMake(){
     $('fold').hidden=!list.length;
     expand(true);
 
-    $('results').innerHTML=list.map(t=>`<li class="row" data-id="${t.id}">${t.thumb?`<img src="${esc(t.thumb)}" alt="" loading="lazy">`:'<span class="ph"></span>'}<span class="tx"><b>${esc(t.name)}</b><span>${esc(t.artist)}</span></span>
+    $('results').innerHTML=list.map(t=>`<li class="row" data-id="${t.id}">${t.thumb?`<img src="${esc(t.thumb)}" alt="" loading="lazy">`:'<span class="ph"></span>'}<span class="tx"><b>${esc(t.name)}${t.explicit?'<small class="rating" aria-label="Explicit">E</small>':''}</b><span>${esc(t.artist)}${t.album?' · '+esc(t.album):''}</span></span>
       ${t.prev?`<button class="ic${playingId===t.id?' on':''}" type="button" data-a="pv" aria-label="${playingId===t.id?'試聴を止める':'試聴'}">${playingId===t.id?ICON.pause:ICON.play}</button>`:''}
       <button class="ic add" type="button" data-a="add" aria-label="追加">${ICON.plus}</button></li>`).join('');
     $('results').scrollTop=0;syncResults();
@@ -682,6 +693,7 @@ function initMake(){
   }
   function expand(open){
     $('results').hidden=!open;
+    $('refine').hidden=!open||allResults.length<10;
     $('fold').setAttribute('aria-expanded',open);
     $('fold').textContent=open?'結果を閉じる':'結果を表示';
     if(!open&&playingId){au.pause();playingId=null;syncResults()}
@@ -690,23 +702,86 @@ function initMake(){
   function resetSearch(){
     clearTimeout(qTimer);qSeq++;
     if(playingId){au.pause();playingId=null}
+    allResults=[];$('refine').hidden=true;$('refine').value='';
     renderResults([]);$('shint').textContent='';
   }
 
+  // キーワード検索とアーティスト別の収録曲は一致しない。共有用IDは日本のカタログに限定。
+  const key=s=>String(s||'').normalize('NFKC').toLowerCase().replace(/[\s・—–-]+/g,' ').trim();
+  const cache=new Map();
+  function catalog(url){
+    if(cache.has(url))return cache.get(url);
+    const result=jsonp('https://itunes.apple.com/'+url)
+      .then(d=>(d.results||[]).filter(r=>r.trackId&&r.kind==='song'))
+      .catch(e=>{cache.delete(url);throw e});
+    if(cache.size>=12)cache.delete(cache.keys().next().value);
+    cache.set(url,result);
+    return result;
+  }
+  function titleQuery(q,artist){
+    const a=key(artist);
+    if(!a||q===a)return '';
+    if(q.startsWith(a+' '))return q.slice(a.length+1);
+    if(q.endsWith(' '+a))return q.slice(0,-a.length-1);
+    return q;
+  }
+  function combine(q,local,extra,artist){
+    const song=titleQuery(q,artist?.artistName);
+    const artistOnly=artist&&!song;
+    const matches=extra.filter(r=>artistOnly||key(r.trackName).includes(song));
+    const seen=new Set(),list=[];
+    // 同じ録音の別アルバムはまとめ、試聴可能な版を優先する。
+    const rows=[...matches,...local];
+    rows.sort((a,b)=>Number(!!b.previewUrl)-Number(!!a.previewUrl));
+    for(const r of rows){
+      const id=[r.artistId||key(r.artistName),key(r.trackName),Math.round(r.trackTimeMillis/1000),r.trackExplicitness==='explicit'].join('|');
+      if(seen.has(id))continue;
+      seen.add(id);list.push(norm(r));
+    }
+    return list;
+  }
+  let allResults=[];
+  function showMatches(){
+    const term=key($('refine').value);
+    const list=term?allResults.filter(t=>key(t.name+' '+t.artist+' '+t.album).includes(term)):allResults;
+    if(playingId&&!list.some(t=>t.id===playingId)){au.pause();playingId=null}
+    renderResults(list);
+    $('fold').hidden=!allResults.length;
+    $('shint').textContent=list.length?`${list.length}件`:'該当する曲がありません';
+  }
+  $('refine').oninput=showMatches;
   async function search(q){
     q=q.trim();resetSearch();if(!q)return;
-    const my=qSeq;$('shint').textContent='検索中…';
-    try{
-      const d=await jsonp('https://itunes.apple.com/search?country=JP&media=music&entity=song&limit=200&lang=ja_jp&term='+encodeURIComponent(q));
+    const my=qSeq,term=encodeURIComponent(q),k=key(q);
+    $('shint').textContent='検索中…';
+    const path='search?media=music&entity=song&term='+term;
+    // 英字の曲名では米国の上位候補もアーティスト特定に使う。米国の曲IDは採用しない。
+    const lookup=id=>catalog('lookup?country=JP&entity=song&limit=200&id='+id).catch(()=>[]);
+    const identify=rows=>rows.find(r=>key(r.artistName)===k)
+      ||rows.find(r=>titleQuery(k,r.artistName)!==k&&key(r.trackName).includes(titleQuery(k,r.artistName)));
+    // 小さい候補一覧が届き次第、時間のかかる通常検索と並行して収録曲を取得する。
+    const hints=/[a-z]/i.test(q)?catalog(path+'&country=US&limit=8&lang=en_us').then(rows=>{
       if(my!==qSeq)return;
-      const list=[...new Map((d.results||[]).filter(r=>r.trackId).map(r=>[r.trackId,norm(r)])).values()];
-      renderResults(list);
-      $('shint').textContent=list.length?`${list.length}件`:'該当する曲がありません';
+      const artist=identify(rows)||rows.find(r=>key(r.trackName)===k);
+      if(artist?.artistId)return {artist,tracks:lookup(artist.artistId)};
+    }).catch(()=>null):null;
+    try{
+      const [local,hint]=await Promise.all([catalog(path+'&country=JP&limit=200&lang=ja_jp'),hints]);
+      if(my!==qSeq)return;
+      const artist=identify(local.slice(0,12))||hint?.artist;
+      let extra=[];
+      if(artist?.artistId){
+        extra=await (artist.artistId===hint?.artist.artistId?hint.tracks:lookup(artist.artistId));
+        if(my!==qSeq)return;
+      }
+      allResults=combine(k,local,extra,artist);
+      $('refine').hidden=allResults.length<10;
+      showMatches();
     }catch(e){if(my===qSeq)$('shint').textContent='検索できませんでした。再度お試しください。'}
   }
   function schedule(e){
     resetSearch();
-    if(!e.isComposing&&$('q').value.trim())qTimer=setTimeout(()=>search($('q').value),350);
+    if(!e.isComposing&&$('q').value.trim())qTimer=setTimeout(()=>search($('q').value),500);
   }
   $('q').addEventListener('input',schedule);
   $('q').addEventListener('compositionend',schedule);
