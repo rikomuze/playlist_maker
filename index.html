@@ -121,8 +121,8 @@ header{display:flex;align-items:center;justify-content:space-between;gap:12px;ma
 <section class="desk">
   <div class="stage" aria-label="プレビュー">
     <div class="tabs" role="group" aria-label="メディア">
-      <button type="button" data-m="cd" aria-pressed="true">CD-R</button>
-      <button type="button" data-m="pl" aria-pressed="false">プレーヤー</button>
+      <button type="button" data-m="pl" aria-pressed="true">プレーヤー</button>
+      <button type="button" data-m="cd" aria-pressed="false">CD-R</button>
     </div>
     <div id="preview"></div>
     <div class="palette"><span id="penlabel">ペンの色</span><div class="pens" id="pens" role="group" aria-labelledby="penlabel"></div></div>
@@ -906,10 +906,10 @@ document.addEventListener('click',e=>{
    つくる
    ===================================================== */
 function initMake(){
-  const S={m:'cd',tracks:[],c:0};
+  const S={m:'pl',tracks:[],c:0};
   const F=['title','to','fr','msg'];
-  try{const d=JSON.parse(localStorage.getItem('osw-draft')||'null');if(d){S.m=d.m==='pl'?'pl':'cd';S.c=Math.min(Math.max(d.c|0,0),4);S.tracks=Array.isArray(d.tracks)?d.tracks.filter(t=>t&&t.id&&t.src==='dz').slice(0,30):[];F.forEach(k=>{if(typeof d[k]==='string')$(k).value=d[k]})}}catch(e){}
-  const save=()=>{try{const o={m:S.m,c:S.c,tracks:S.tracks};F.forEach(k=>o[k]=$(k).value);localStorage.setItem('osw-draft',JSON.stringify(o))}catch(e){}};
+  try{const d=JSON.parse(localStorage.getItem('osw-draft')||'null');if(d){S.m=d.mv===2&&d.m==='cd'?'cd':'pl';S.c=Math.min(Math.max(d.c|0,0),4);S.tracks=Array.isArray(d.tracks)?d.tracks.filter(t=>t&&t.id&&t.src==='dz').slice(0,30):[];F.forEach(k=>{if(typeof d[k]==='string')$(k).value=d[k]})}}catch(e){}
+  const save=()=>{try{const o={mv:2,m:S.m,c:S.c,tracks:S.tracks};F.forEach(k=>o[k]=$(k).value);localStorage.setItem('osw-draft',JSON.stringify(o))}catch(e){}};
   const au=$('au');let playingId=null,lastResults=[];
 
   function preview(){
