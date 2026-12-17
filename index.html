@@ -100,7 +100,8 @@ header{display:flex;align-items:center;justify-content:space-between;gap:12px;ma
 .screen .bar{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:11px}
 .screen .bar .pl-t{font-weight:700;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;opacity:.95}
 .screen .bar #pPos{flex-shrink:0;opacity:.6}
-.screen .art{border-radius:6px;background:#2a2f3d center/cover no-repeat}
+/* ジャケットは正方形のまま、画面の高さに合わせて中央に置く（上下が切れないように） */
+.screen .art{border-radius:6px;background:#2a2f3d center/cover no-repeat;aspect-ratio:1;height:100%;width:auto;max-width:100%;justify-self:center;min-height:0}
 .screen .np{font-size:12px;line-height:1.35;overflow:hidden}
 .screen .np b,.screen .np span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .screen .np span{opacity:.65}
