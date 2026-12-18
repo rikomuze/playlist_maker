@@ -758,7 +758,8 @@ function spApi(path){
   return timed('spotify',path,fetch(SPW+path,{signal:ctl?.signal}).then(r=>r.json().then(d=>{if(!r.ok||d.error)throw new Error(d.error||('http '+r.status));d.results=d.tracks;return d})).finally(()=>clearTimeout(t)));
 }
 const SPID=/^[A-Za-z0-9]{22}$/;
-const snorm=r=>{const im=r.album?.images||[];return {id:r.id,src:'sp',album:r.album?.name||'',explicit:!!r.explicit,name:r.name||'(無題)',artist:(r.artists||[]).map(a=>a.name).join(', '),
+const SPDUR={};
+const snorm=r=>{const im=r.album?.images||[];SPDUR['spotify:track:'+r.id]=(r.duration_ms||0)/1000;return {id:r.id,src:'sp',album:r.album?.name||'',explicit:!!r.explicit,name:r.name||'(無題)',artist:(r.artists||[]).map(a=>a.name).join(', '),
   art:im[0]?.url||'',thumb:(im[1]||im[0])?.url||'',prev:'spotify:track:'+r.id,url:r.external_urls?.spotify||('https://open.spotify.com/track/'+r.id),dur:(r.duration_ms||0)/1000}};
 async function spTracks(ids){
   const out=[];
@@ -771,6 +772,9 @@ async function spTracks(ids){
 const CLIP=30; // 1曲あたりの秒数
 const IOS=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 const SP=(()=>{
+  let off=null,seeked=false,full=false;
+  // 試聴部分の目安：曲の3分の1あたり（サビ付近）から30秒
+  const startFor=len=>Math.max(0,Math.min(len*0.33,len-CLIP-1));
   let host=null,ctl=null,api=null,loading=null,uri='',pendingPlay=false,st={paused:true,pos:0,dur:0},ended=false,hintT=0;
   const ev={};
   const fire=n=>{const e={type:n};const h=obj['on'+n];if(h)h(e);(ev[n]||[]).forEach(f=>f(e))};
@@ -790,10 +794,16 @@ const SP=(()=>{
         ctl=c;
         c.addListener('ready',()=>res(c));
         c.addListener('playback_update',e=>{
-          const d=e.data||{},was=st.paused,last=st.pos;
-          // ログインしていてフルで聴ける人も、1曲30秒で次へ（手軽さのため長さをそろえる）
-          st={paused:!!d.isPaused,pos:Math.min((d.position||0)/1000,CLIP),dur:Math.min((d.duration||0)/1000,CLIP)};
-          if(!st.paused&&st.dur&&(d.position||0)/1000>=CLIP){ctl.pause();st.paused=true;ended=true;fire('timeupdate');fire('pause');fire('ended');return}
+          const d=e.data||{},was=st.paused,last=st.pos,real=(d.duration||0)/1000,p=(d.position||0)/1000;
+          // ログインしていてフルで流れる人も、試聴と同じように「曲の中ほどの30秒」だけを流す
+          if(real>CLIP+1){
+            full=true;
+            if(off===null)off=startFor(real);
+            if(!seeked&&p<off-2){seeked=true;ctl.seek(off)}
+          }else if(real)off=0;
+          const o=off||0;
+          st={paused:!!d.isPaused,pos:Math.max(0,Math.min(p-o,CLIP)),dur:real?Math.min(real-o,CLIP):0};
+          if(!st.paused&&real&&p-o>=CLIP){ctl.pause();st.paused=true;ended=true;fire('timeupdate');fire('pause');fire('ended');return}
           if(was&&!st.paused){clearTimeout(hintT);host&&host.classList.remove('needtap');ended=false;fire('play')}
           if(!was&&st.paused){
             // 曲の終わりで止まったら ended として扱う
@@ -807,7 +817,13 @@ const SP=(()=>{
   const obj={
     mount(el){host=el;boot()},
     get src(){return uri},
-    set src(v){uri=v;ended=false;st={paused:true,pos:0,dur:0};if(ctl)ctl.loadUri(v)},
+    set src(v){
+      uri=v;ended=false;st={paused:true,pos:0,dur:0};off=null;seeked=false;
+      if(!ctl)return;
+      // ログインしているとわかっていれば、最初から曲の中ほどで読み込む
+      const L=SPDUR[v];
+      if(full&&L>CLIP+1){off=startFor(L);seeked=true;ctl.loadUri(v,false,off)}else ctl.loadUri(v);
+    },
     play(){
       const go=c=>{c.play();clearTimeout(hintT);hintT=setTimeout(()=>{if(st.paused){host&&host.classList.add('needtap');toast('Spotify のプレーヤーの ▶ を押してください')}},IOS?700:2500)};
       if(ctl){go(ctl);return Promise.resolve()}
@@ -818,7 +834,7 @@ const SP=(()=>{
     get paused(){return st.paused},
     get ended(){return ended},
     get currentTime(){return st.pos},
-    set currentTime(v){if(ctl)ctl.seek(v)},
+    set currentTime(v){if(ctl)ctl.seek((off||0)+v)},
     get duration(){return st.dur||NaN},
     addEventListener(n,f){(ev[n]=ev[n]||[]).push(f)},
   };
