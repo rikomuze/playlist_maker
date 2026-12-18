@@ -1,0 +1,1395 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<meta name="theme-color" content="#bc895c">
+<title>tracks for you（Spotify）</title>
+<meta name="description" content="プレイリストに手紙を添えてリンクで共有できます。各曲30秒の試聴に対応。">
+<meta property="og:title" content="tracks for you">
+<meta property="og:description" content="好きな曲を送る">
+<meta property="og:type" content="website">
+<meta property="og:image" content="https://rikomuze.github.io/playlist_maker/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://rikomuze.github.io/playlist_maker/og.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Klee+One:wght@400;600&family=Zen+Kaku+Gothic+New:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  color-scheme:light;
+  --wood:#a86d3d; --wood-dk:#7d4c25;
+  --paper:#fffef9; --card:#fbf8f0; --kraft:#c9a074;
+  --ink:#2a1d12; --pen-ink:#22313f; --mute:#6f5a45; --rule:#cfe0f5; --margin:#f0b8b8;
+  --bar:rgba(30,18,8,.86); --cream:#fff7ea; --tape:rgba(255,214,120,.78); --hl:#ffe27a;
+  --shadow:0 14px 24px -10px rgba(40,20,0,.55),0 2px 4px rgba(40,20,0,.22);
+  /* Emil：自前のイージング */
+  --ease-out:cubic-bezier(0.23,1,0.32,1);
+  --ease-in-out:cubic-bezier(0.77,0,0.175,1);
+  --hand:"Klee One","Hiragino Maru Gothic ProN",cursive;
+  --ui:"Zen Kaku Gothic New","Hiragino Sans","Noto Sans JP",system-ui,sans-serif;
+}
+*{box-sizing:border-box;min-width:0}
+html{-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%;background:var(--wood)}
+body{margin:0;min-height:100dvh;color:var(--ink);font:16px/1.6 var(--ui);overflow-x:clip;
+  background-color:var(--wood);
+  background-image:radial-gradient(ellipse 90% 60% at 30% 0%,rgba(255,236,200,.38),transparent 70%),
+    repeating-linear-gradient(92deg,rgba(0,0,0,.05) 0 2px,transparent 2px 9px),
+    repeating-linear-gradient(88deg,rgba(255,255,255,.05) 0 1px,transparent 1px 23px);
+  background-attachment:scroll}
+h1,h2,h3{letter-spacing:-0.02em;line-height:1.15;margin:0}
+p{max-width:65ch}
+button,a,[role=button]{touch-action:manipulation}
+button{font:inherit;color:inherit;user-select:none;-webkit-user-select:none;cursor:pointer;border:0;background:none;
+  transition:transform 160ms var(--ease-out),background-color 200ms ease,opacity 200ms ease}
+button:active:not(:disabled){transform:scale(0.97)}
+button:disabled{opacity:.35;cursor:default}
+:focus-visible{outline:3px solid var(--hl);outline-offset:2px;border-radius:6px}
+input,textarea{font:inherit;font-size:16px;color:var(--pen-ink);background:transparent;border:0;border-bottom:1.5px solid #c9b79c;border-radius:0;padding:8px 2px;width:100%;
+  transition:border-color 200ms ease,background-color 200ms ease}
+input:focus,textarea:focus{outline:0;border-color:var(--wood-dk);background:rgba(255,226,122,.18)}
+.num{font-variant-numeric:tabular-nums}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+[hidden]{display:none!important}
+.paper{background:var(--paper);box-shadow:var(--shadow);position:relative}
+.tape{position:absolute;width:72px;height:22px;background:var(--tape);top:-11px;left:50%;margin-left:-36px;transform:rotate(-3deg);box-shadow:0 1px 2px rgba(0,0,0,.08)}
+.pill{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 22px;border-radius:999px;font-weight:700;background:var(--bar);color:var(--cream);text-decoration:none;box-shadow:0 12px 24px -12px rgba(0,0,0,.6)}
+.pill.light{background:var(--cream);color:var(--ink)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition-property:opacity,color,background-color!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;max-width:1180px;margin:0 auto;
+  padding:max(14px,env(safe-area-inset-top)) max(16px,4vw,env(safe-area-inset-right)) 0 max(16px,4vw,env(safe-area-inset-left))}
+.logo{font:600 20px/1 var(--hand);color:var(--ink);text-decoration:none;background:var(--tape);padding:8px 14px;transform:rotate(-2deg);box-shadow:0 2px 4px rgba(0,0,0,.12)}
+#sfx{font-size:13px;min-height:44px;padding:0 14px;background:var(--card);color:var(--ink);transform:rotate(2deg);box-shadow:0 6px 12px -6px rgba(40,20,0,.5)}
+#sfx:active{transform:rotate(2deg) scale(.97)}
+</style>
+<header>
+  <a class="logo" href="./">tracks for you</a>
+  <button id="sfx" type="button" aria-pressed="true">効果音 ON</button>
+</header>
+
+<!-- ======================= つくる ======================= -->
+<main id="make">
+<style>
+/* --- ジュエルケース＋CD-R --- */
+.case{--s:min(80vw,340px);width:var(--s);aspect-ratio:1.08;position:relative;border-radius:6px;transform:rotate(-3deg);
+  background:linear-gradient(140deg,rgba(255,255,255,.55),rgba(255,255,255,.12) 40%,rgba(255,255,255,.3));
+  box-shadow:inset 0 0 0 2px rgba(255,255,255,.6),0 18px 28px -10px rgba(40,20,0,.55),0 2px 4px rgba(40,20,0,.3)}
+.case::before{content:"";position:absolute;left:0;top:0;bottom:0;width:8%;background:rgba(30,20,10,.25);border-radius:6px 0 0 6px}
+.case .disc{position:absolute;left:14%;top:4%;--d:calc(var(--s)*.84)}
+.disc{--d:300px;width:var(--d);aspect-ratio:1;border-radius:50%;flex-shrink:0;
+  background:radial-gradient(circle,transparent 0 14%,rgba(255,255,255,.8) 14.4% 15%,transparent 15.4%),
+    conic-gradient(from 40deg,#e9ebef,#ffffff 12%,#d3d8e0 25%,#f4eefc 38%,#e4f7f1 50%,#ffffff 62%,#d8dde6 75%,#fbf3e2 88%,#e9ebef);
+  -webkit-mask:radial-gradient(circle,transparent 0 6.5%,#000 6.8%);mask:radial-gradient(circle,transparent 0 6.5%,#000 6.8%);position:relative}
+.disc .hand{position:absolute;inset:0;font-family:var(--hand);color:var(--pen,#1d1d1f)}
+.disc .t{position:absolute;left:50%;top:18%;width:64%;transform:translateX(-50%) rotate(-3deg);text-align:center;font-size:calc(var(--d)*.095);line-height:1.15;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.disc .w{position:absolute;left:50%;bottom:17%;width:62%;transform:translateX(-50%) rotate(2deg);text-align:center;font-size:calc(var(--d)*.058);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.disc .d{position:absolute;left:0;right:0;bottom:29%;text-align:center;font-size:calc(var(--d)*.048);opacity:.8}
+.ghost{opacity:.3}
+
+/* --- ポータブルプレーヤー（オリジナル形状：十字キー） --- */
+.player{--s:min(58vw,230px);width:var(--s);aspect-ratio:.58;border-radius:calc(var(--s)*.12);background:var(--body,#f4f5f7);position:relative;flex-shrink:0;transform:rotate(-4deg);
+  box-shadow:inset 0 2px 0 rgba(255,255,255,.7),inset 0 -6px 12px rgba(0,0,0,.1),0 22px 30px -12px rgba(40,20,0,.6);padding:calc(var(--s)*.09);display:grid;grid-template-rows:auto 1fr;gap:calc(var(--s)*.07)}
+.screen{background:#141821;border-radius:calc(var(--s)*.05);aspect-ratio:1.05;color:#e9ecff;padding:10px;display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:6px;overflow:hidden;box-shadow:inset 0 0 0 3px rgba(0,0,0,.25)}
+.screen .bar{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:11px}
+.screen .bar .pl-t{font-weight:700;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;opacity:.95}
+.screen .bar #pPos{flex-shrink:0;opacity:.6}
+/* ジャケットは正方形のまま、画面の高さに合わせて中央に置く（上下が切れないように） */
+.screen .art{border-radius:6px;background:#2a2f3d center/cover no-repeat;aspect-ratio:1;height:100%;width:auto;max-width:100%;justify-self:center;min-height:0}
+.screen .np{font-size:12px;line-height:1.35;overflow:hidden}
+.screen .np b,.screen .np span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.screen .np span{opacity:.65}
+.pad{width:74%;aspect-ratio:1;margin:auto;display:grid;grid-template:1fr 1fr 1fr/1fr 1fr 1fr}
+.pad>*{display:grid;place-items:center;color:color-mix(in srgb,var(--body,#f4f5f7) 35%,#000);min-width:44px;min-height:44px;
+  background:color-mix(in srgb,var(--body,#f4f5f7) 86%,#000);box-shadow:inset 0 -2px 0 rgba(0,0,0,.12)}
+.pad svg{width:46%;height:46%}
+.pad .u{grid-area:1/2;border-radius:12px 12px 0 0}.pad .dn{grid-area:3/2;border-radius:0 0 12px 12px}
+.pad .l{grid-area:2/1;border-radius:12px 0 0 12px}.pad .r{grid-area:2/3;border-radius:0 12px 12px 0}
+.pad .c{grid-area:2/2;border-radius:0;box-shadow:none;position:relative}
+.pad .c::after{content:"";position:absolute;inset:22%;border-radius:50%;background:var(--body,#f4f5f7);box-shadow:0 2px 4px rgba(0,0,0,.2)}
+
+@keyframes spin{to{transform:rotate(360deg)}}
+.spin{animation:spin 1.8s linear infinite}
+.spin.fast{animation-duration:.45s}
+.spin.paused{animation-play-state:paused}
+</style>
+<h1 class="sr">プレイリストを作る</h1>
+<section class="desk">
+  <div class="stage" aria-label="プレビュー">
+    <div class="tabs" role="group" aria-label="メディア">
+      <button type="button" data-m="pl" aria-pressed="true">プレーヤー</button>
+      <button type="button" data-m="cd" aria-pressed="false">CD-R</button>
+    </div>
+    <div id="preview"></div>
+    <div class="palette"><span id="penlabel">ペンの色</span><div class="pens" id="pens" role="group" aria-labelledby="penlabel"></div></div>
+  </div>
+
+<style>
+.search svg{width:20px;height:20px}
+.hint{font-size:14px;color:var(--mute);margin:10px 2px 0}
+.list{list-style:none;margin:10px 0 0;padding:0;display:grid}
+.row{display:flex;align-items:center;gap:10px;padding:6px 4px;border-bottom:1px solid var(--rule);
+  transition:opacity 150ms var(--ease-out),transform 150ms var(--ease-out),background-color 200ms ease}
+.row:last-child{border-bottom:0}
+@starting-style{.row.new{opacity:0;transform:translateY(6px)}}
+@media(hover:hover) and (pointer:fine){
+  .row:hover{background:rgba(255,226,122,.2)}
+  .tabs button[aria-pressed=false]:hover{background:rgba(251,248,240,.8)}
+  .ic:hover:not(:disabled){background:rgba(42,29,18,.08)}
+}
+.row img,.row .ph{width:44px;height:44px;border-radius:4px;flex-shrink:0;object-fit:cover;background:#eee6d8;box-shadow:0 1px 2px rgba(0,0,0,.2)}
+.row .tx{flex:1;line-height:1.35}
+.row .tx b,.row .tx span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row .tx b{font:600 16px/1.35 var(--hand)}
+.row .tx span{font-size:13px;color:var(--mute)}
+.row .no{width:24px;text-align:right;font:600 15px/1 var(--hand);color:var(--mute);flex-shrink:0}
+.ic{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;flex-shrink:0;color:var(--ink)}
+.ic svg{width:18px;height:18px}
+.ic.add{background:var(--bar);color:var(--cream)}
+.ic.on{background:var(--hl)}
+@media(max-width:480px){#tracks img,#tracks .ph{display:none}}
+.empty{font:16px/1.7 var(--hand);color:var(--mute);padding:10px 2px}
+label.f{display:grid;gap:2px;font-size:13px;font-weight:700;color:var(--mute);margin-top:14px}
+label.f:first-of-type{margin-top:0}
+.two{display:grid;gap:14px;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.two label.f{margin-top:14px}
+#title,#to,#fr{font-family:var(--hand);font-size:20px}
+textarea{min-height:140px;resize:vertical;font:18px/32px var(--hand);padding:0 2px;border:0;
+  background-image:linear-gradient(transparent 31px,var(--rule) 31px);background-size:100% 32px;background-attachment:local}
+textarea:focus{background-color:rgba(255,226,122,.12)}
+.counter{font:500 13px/1 var(--ui);color:var(--mute)}
+</style>
+  <div class="papers">
+    <div class="paper sheet note">
+      <span class="tape" aria-hidden="true"></span>
+      <h2>曲を探す <small>Spotify のカタログから</small></h2>
+      <form class="search" id="sform" role="search">
+        <label class="sr" for="q">曲名・アーティスト</label>
+        <input id="q" type="search" placeholder="曲名やアーティスト名" autocomplete="off" enterkeyhint="search">
+        <button type="submit" aria-label="さがす"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg></button>
+      </form>
+      <p class="hint" id="shint" role="status"></p><button type="button" id="fold" hidden aria-controls="results">結果を閉じる</button>
+      <input type="search" hidden id="refine" aria-label="検索結果を絞り込む" placeholder="曲名・アルバム名で絞り込み" autocomplete="off">
+      <ul class="list" id="results" aria-label="検索結果"></ul>
+      <p class="credit">曲の検索と再生には <a href="https://www.spotify.com/" target="_blank" rel="noopener">Spotify</a> を利用しています。Spotify にログインしていないブラウザでは30秒の試聴になります。</p>
+    </div>
+
+    <div class="paper sheet card">
+      <span class="tape" aria-hidden="true"></span>
+      <div class="trackHead"><h2>プレイリスト <small class="num" id="tlcount"></small></h2>
+        <button type="button" id="playList" hidden>連続試聴</button></div>
+      <span class="sr" role="status" id="reorderStatus"></span>
+      <ol class="list" id="tracks" aria-label="プレイリスト"></ol>
+    </div>
+
+    <div class="paper sheet leaf">
+      <h2>タイトルと手紙 <small>任意</small></h2>
+      <label class="f" for="title">タイトル <span class="count num" id="c-title"></span></label>
+      <input id="title" maxlength="30" placeholder="冬の帰り道 mix">
+      <div class="two">
+        <label class="f">宛先<input id="to" maxlength="20" placeholder="みさきへ"></label>
+        <label class="f">差出人<input id="fr" maxlength="20" placeholder="ゆうより"></label>
+      </div>
+      <label class="f" for="msg">メッセージ <span class="count num" id="c-msg"></span></label>
+      <textarea id="msg" maxlength="300" placeholder=""></textarea>
+    </div>
+  </div>
+</section>
+
+<div class="burnbar">
+  <div id="listen" hidden role="group" aria-label="試聴プレーヤー">
+    <div class="spembed" id="spEmbedM"></div>
+    <div class="info">
+      <button type="button" id="playingName"></button>
+      <div class="meta"><span id="elapsed" class="num"></span><a class="am" id="amLink" target="_blank" rel="noopener" aria-label="Spotify で開く（新しいタブ）"><span class="amtext">Spotify で開く ↗</span></a></div>
+      <input type="range" min="0" max="30" value="0" step="0.1" id="seek" aria-label="試聴位置">
+    </div>
+    <button class="ic" type="button" id="backTrack" aria-label="前の曲"></button>
+    <button class="ic" type="button" id="toggleTrack" aria-label="再生"></button>
+    <button class="ic" type="button" id="forwardTrack" aria-label="次の曲"></button>
+    <button class="ic" type="button" id="endTrack" aria-label="試聴を終了"></button>
+  </div>
+  <p id="burnhint" role="status">1曲以上追加してください</p>
+  <button class="pill light" id="burn" type="button" disabled>リンクを作成</button>
+</div>
+</main>
+
+<!-- ======================= 焼く ======================= -->
+<style>
+.scrim{position:fixed;inset:0;background:rgba(20,10,2,.55);display:grid;place-items:center;padding:16px;z-index:20;transition:opacity 250ms var(--ease-out)}
+.scrim[data-closed]{opacity:0;pointer-events:none}
+.modal{background:var(--card);border-radius:4px;padding:30px 22px 22px;width:min(440px,100%);max-height:calc(100dvh - 32px);overflow:auto;text-align:center;position:relative;
+  box-shadow:0 30px 60px -20px rgba(0,0,0,.6);transform-origin:center;transition:transform 300ms var(--ease-out),opacity 300ms var(--ease-out)}
+.scrim[data-closed] .modal{transform:scale(0.95);opacity:0}
+.drive{margin:4px auto 16px;width:min(60vw,220px);aspect-ratio:1;border-radius:20px;background:#211710;display:grid;place-items:center;box-shadow:inset 0 0 0 6px #33241a}
+.dye{--p:0;width:86%;aspect-ratio:1;border-radius:50%;
+  background:radial-gradient(circle,transparent 0 15%,#3b2a6b 15.5% calc(15.5% + var(--p)*33%),transparent calc(15.6% + var(--p)*33%)),
+    conic-gradient(from 0deg,#59e0ff,#6f7bff 25%,#c86bff 50%,#5fe8d0 75%,#59e0ff);
+  -webkit-mask:radial-gradient(circle,transparent 0 7%,#000 7.3%);mask:radial-gradient(circle,transparent 0 7%,#000 7.3%)}
+.modal h3{font:600 24px/1.2 var(--hand)}
+.pct{font:700 38px/1 var(--ui);margin:10px 0 6px}
+.prog{height:8px;border-radius:9px;background:#e8dcc7;overflow:hidden}
+.prog i{display:block;height:100%;background:var(--wood-dk);transform-origin:left;transform:scaleX(0)}
+.st{font-size:14px;color:var(--mute);margin:10px auto 0;min-height:1.6em}
+.share{display:grid;gap:10px;margin-top:16px}
+.linkbox{display:flex;gap:8px;align-items:flex-end}
+.linkbox input{font-size:14px;color:var(--mute)}
+.sharefig{margin:0}.sharefig img{display:block;width:100%;height:auto;border-radius:6px;box-shadow:0 8px 18px -10px rgba(40,20,0,.6)}
+.share{gap:14px}
+#shareBtn{min-height:54px;font-size:17px}
+.sublinks{display:flex;justify-content:center;flex-wrap:wrap;gap:4px 18px}
+.sublinks button,.sublinks a{font-size:14px;font-weight:700;color:var(--mute);text-decoration:underline;text-underline-offset:3px;min-height:44px;display:inline-flex;align-items:center;padding:0 2px;background:none;cursor:pointer}
+#link:not([hidden]){font-size:14px}
+.modal .x{position:absolute;top:10px;right:10px;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;color:var(--mute)}
+.modal .x svg{width:20px;height:20px}
+@media(hover:hover) and (pointer:fine){.sublinks button:hover,.sublinks a:hover{color:var(--ink)}.modal .x:hover{background:rgba(42,29,18,.08)}}
+.share .row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.pill.ghost2{background:#efe5d3;color:var(--ink);box-shadow:none}
+</style>
+<div class="scrim" id="burnModal" inert tabindex="-1" data-closed role="dialog" aria-modal="true" aria-labelledby="bt">
+  <div class="modal">
+    <span class="tape" aria-hidden="true"></span>
+    <div class="drive"><div class="dye spin fast" id="dye"></div></div>
+    <h3 id="bt">リンクを作成中…</h3>
+    <div class="pct num" id="pct">0%</div>
+    <div class="prog"><i id="prog"></i></div>
+    <p class="st num" id="bst"></p>
+    <div class="share" id="share" hidden>
+      <figure class="sharefig" id="shareFig" hidden><img id="shareImg" alt="シェア用の画像（ケースに入ったディスクと曲目）"></figure>
+      <button class="pill" id="shareBtn" type="button">画像つきでシェア</button>
+      <div class="sublinks">
+        <button type="button" id="copy">コピー</button>
+        <a id="openGift">受け取り画面を見る</a>
+      </div>
+      <input id="link" readonly hidden aria-label="贈るリンク">
+    </div>
+    <button class="x" id="closeBurn" type="button" aria-label="編集に戻る" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+  </div>
+  </div>
+</div>
+
+<!-- ======================= うけとる ======================= -->
+<style>
+#gift{max-width:1080px;margin:0 auto;padding:14px max(16px,4vw) 150px;min-height:calc(100dvh - 70px)}
+.closed{display:grid;justify-items:center;gap:26px;padding-top:28px;text-align:center;transition:opacity 300ms var(--ease-out),transform 300ms var(--ease-out),filter 300ms ease}
+.closed.out{opacity:0;transform:translateY(20px) scale(0.97);filter:blur(2px)}
+.envelope{width:min(84vw,360px);aspect-ratio:1.25;background:var(--kraft);position:relative;transform:rotate(-2deg);box-shadow:var(--shadow);
+  background-image:repeating-linear-gradient(45deg,rgba(0,0,0,.025) 0 2px,transparent 2px 6px)}
+.envelope::before{content:"";position:absolute;left:0;right:0;top:0;height:55%;background:#bd9266;clip-path:polygon(0 0,100% 0,50% 100%);filter:drop-shadow(0 2px 2px rgba(0,0,0,.15))}
+.envelope .seal{position:absolute;left:50%;top:48%;width:46px;height:46px;margin:-23px 0 0 -23px;border-radius:50%;background:#b8323c;box-shadow:inset 0 -3px 0 rgba(0,0,0,.2),0 2px 4px rgba(0,0,0,.3)}
+.envelope .addr{position:absolute;left:10%;right:10%;bottom:12%;font:600 clamp(18px,5vw,24px)/1.4 var(--hand);color:var(--ink);overflow-wrap:anywhere}
+.envelope .from{position:absolute;right:8%;top:8%;font:15px/1.4 var(--hand);color:var(--ink);opacity:.8;max-width:50%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;z-index:1}
+.closed p{color:var(--cream);margin:0;font:16px/1.6 var(--hand)}
+.closed .pill{min-height:56px;font-size:18px;padding:0 40px}
+
+.open{display:grid;gap:34px;grid-template-columns:minmax(0,1fr);justify-items:center;padding-top:16px;
+  transition:opacity 400ms var(--ease-out),transform 400ms var(--ease-out)}
+.open.pre{opacity:0;transform:scale(0.96)}
+@media(min-width:880px){.open{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);align-items:start}.open .side{padding-top:24px}}
+.to-line{font:600 clamp(22px,4vw,30px)/1.3 var(--hand);color:var(--cream);text-shadow:0 1px 3px rgba(40,20,0,.3);justify-self:start;grid-column:1/-1;overflow-wrap:anywhere}
+.side{display:grid;gap:34px;width:100%;max-width:460px}
+.letterbox{display:grid}
+/* Spotify の埋め込みプレーヤー（見えている必要がある） */
+.spembed{flex:1 1 100%;width:100%;min-height:80px;border-radius:12px;overflow:hidden;background:rgba(0,0,0,.25)}
+.spembed iframe{display:block;width:100%;height:80px;border:0}
+/* 開封したとき最初に1回だけ出る手紙 */
+.letterpop{width:min(440px,100%);display:grid;gap:18px;justify-items:center;
+  transition:transform 450ms var(--ease-out),opacity 450ms var(--ease-out)}
+.letterpop .letter{width:100%;max-height:calc(100dvh - 140px);overflow:auto}
+.scrim[data-closed] .letterpop{transform:translateY(40px) scale(.96);opacity:0}
+.lm-from{margin:0 0 6px;font:600 15px/1.4 var(--ui);color:var(--mute)}
+/* 小さな封筒：タップで手紙がひらく */
+.minienv{position:relative;width:100%;min-height:150px;background:var(--kraft);color:var(--ink);transform:rotate(1deg);box-shadow:var(--shadow);
+  display:grid;align-content:end;justify-items:center;gap:2px;padding:14px 20px;text-align:center;overflow:hidden;
+  background-image:repeating-linear-gradient(45deg,rgba(0,0,0,.025) 0 2px,transparent 2px 6px)}
+.minienv::before{content:"";position:absolute;left:0;right:0;top:0;height:48%;background:#bd9266;clip-path:polygon(0 0,100% 0,50% 100%)}
+.minienv .seal{position:absolute;left:50%;top:46%;width:30px;height:30px;margin:-15px 0 0 -15px;border-radius:50%;background:#b8323c;box-shadow:inset 0 -2px 0 rgba(0,0,0,.2),0 2px 3px rgba(0,0,0,.3)}
+.minienv .who{position:relative;font:600 18px/1.3 var(--hand);max-width:90%;overflow-wrap:anywhere}
+.minienv .tap{position:relative;font-size:12px;color:#5a4128}
+.minienv:active{transform:rotate(1deg) scale(.97)}
+.letter.unfold{transform-origin:top center;transition:transform 380ms var(--ease-out),opacity 380ms var(--ease-out)}
+.letter.unfold.pre{transform:rotate(-1.2deg) scaleY(.55) translateY(-10px);opacity:0}
+.letter{padding:30px 22px 20px 44px;transform:rotate(-1.2deg);
+  background-image:linear-gradient(90deg,transparent 30px,var(--margin) 30px 31px,transparent 31px),linear-gradient(transparent 31px,var(--rule) 31px);background-size:100% 100%,100% 32px;background-position:0 0,0 22px}
+.letter::before{content:"";position:absolute;left:12px;top:30px;bottom:14px;width:9px;background:radial-gradient(circle,var(--wood) 4px,transparent 4.6px) 0 0/9px 96px repeat-y}
+.letter .msg{font:18px/32px var(--hand);color:var(--pen-ink);white-space:pre-wrap;overflow-wrap:anywhere;margin:0;max-width:none}
+.letter .sig{font:18px/32px var(--hand);text-align:right;color:var(--pen,#22313f)}
+.glist-card{background:var(--card);padding:26px 16px 14px;transform:rotate(1.4deg)}
+.glist-card h2{font:600 19px/1.2 var(--hand);border-bottom:1px solid #c9b79c;padding:0 6px 6px;margin-bottom:4px}
+.glist{list-style:none;margin:0;padding:0}
+.glist li{display:flex;align-items:baseline;gap:10px;padding:8px 6px;border-radius:4px;cursor:pointer;font:17px/1.4 var(--hand);transition:background-color 200ms ease}
+.glist li .tx{flex:1;overflow:hidden}
+.glist li .tx b{font-weight:600;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.glist li .tx span{display:block;font:13px/1.4 var(--ui);color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.glist li .no{width:22px;text-align:right;color:var(--mute);flex-shrink:0}
+/* いま流れている曲は蛍光ペンで引いたように */
+.glist li[aria-current=true] b{background:linear-gradient(transparent 55%,var(--hl) 55%);width:fit-content;max-width:100%}
+@media(hover:hover) and (pointer:fine){.glist li:hover{background:rgba(255,226,122,.18)}}
+.dock{position:fixed;left:50%;bottom:max(16px,env(safe-area-inset-bottom));transform:translateX(-50%);width:min(560px,calc(100% - 32px));z-index:5;
+  background:var(--bar);color:var(--cream);border-radius:20px;padding:14px 14px 12px 18px;display:grid;gap:10px;box-shadow:0 16px 30px -12px rgba(0,0,0,.6);
+  -webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);transition:transform 400ms var(--ease-out),opacity 400ms var(--ease-out)}
+.dock.pre{transform:translate(-50%,24px);opacity:0}
+.dock .top{display:flex;align-items:center;gap:10px}
+.dock .now{flex:1;min-width:0}
+.dock .pos{font-size:12px;opacity:.7}
+.dock .name{font-weight:700;font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:opacity 180ms ease,filter 180ms ease}
+.dock .ar{font-size:13px;opacity:.75;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:opacity 180ms ease,filter 180ms ease}
+.swap{opacity:.15!important;filter:blur(2px)}
+.dock button{width:44px;height:44px;border-radius:50%;background:rgba(255,255,255,.12);display:grid;place-items:center;flex-shrink:0;color:var(--cream)}
+.dock button svg{width:18px;height:18px}
+.dock .pp{width:56px;height:56px;background:var(--cream);color:var(--ink)}
+.dock .pp svg{width:22px;height:22px}
+.tbar{height:4px;border-radius:4px;background:rgba(255,255,255,.2);overflow:hidden}
+.tbar i{display:block;height:100%;background:#ffd678;transform-origin:left;transform:scaleX(0)}
+.times{display:flex;justify-content:space-between;align-items:center;font-size:12px;gap:8px}
+.times span{opacity:.7}
+.times a{color:var(--cream);opacity:.85;min-height:28px;display:inline-flex;align-items:center}
+.endnote{grid-column:1/-1;display:grid;justify-items:center;gap:12px;text-align:center;color:var(--cream)}
+.endnote p{margin:0;font-size:13px;opacity:.85}
+.gerr{max-width:420px;margin:40px auto;padding:30px 22px 22px;text-align:center}
+.gerr h2{font:600 22px/1.3 var(--hand)}
+
+/* 配信サービスで聴くリンク */
+.am{display:inline-flex;align-items:center;flex-shrink:0;border-radius:8px;line-height:0;text-decoration:none;color:inherit}
+.am img{display:block;height:var(--bh,34px);width:auto}
+.am .amtext{line-height:1.2;font-size:13px;font-weight:700;color:inherit;text-decoration:underline;padding:6px 2px}
+.am[aria-disabled=true]{pointer-events:none;opacity:.4}
+#listen #elapsed{white-space:nowrap}
+#listen .meta{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:2px 6px}
+#listen .am{--bh:28px}
+.times .am{--bh:34px;opacity:1}
+.credit{font-size:12px;color:var(--mute);margin:14px 0 0;line-height:1.5}
+.endnote .credit{color:var(--cream);opacity:.75;margin:0}
+.credit a{color:inherit}
+.endnote .lead{font:16px/1.6 var(--hand);opacity:1}
+</style>
+<section id="gift" hidden>
+  <div class="scrim" id="letterModal" data-closed inert role="dialog" aria-modal="true" aria-labelledby="lmTitle">
+    <div class="letterpop">
+      <div class="paper letter"><span class="tape" aria-hidden="true"></span>
+        <p class="lm-from" id="lmTitle"></p>
+        <p class="msg" id="lmMsg"></p><div class="sig" id="lmSig"></div>
+      </div>
+      <button class="pill light" id="lmClose" type="button">閉じて聴く</button>
+    </div>
+  </div>
+  <div class="closed" id="closed">
+    <div class="envelope" id="env"><span class="from" id="efrom"></span><span class="seal" aria-hidden="true"></span><span class="addr" id="eaddr"></span></div>
+    
+    <button class="pill" id="openBtn" type="button">あける</button>
+  </div>
+  <div class="open pre" id="opened" hidden>
+    <div class="to-line" id="gto"></div>
+    <div id="gdevice"></div>
+    <div class="side">
+      <div class="paper glist-card"><span class="tape" aria-hidden="true"></span><h2>曲目</h2><ol class="glist" id="glist"></ol></div>
+      <div class="letterbox" id="letterbox">
+        <button type="button" class="minienv" id="letterBtn" aria-expanded="false" aria-controls="gletter">
+          <span class="seal" aria-hidden="true"></span>
+          <span class="who" id="lwho">手紙が入っています</span>
+          <span class="tap">タップしてひらく</span>
+        </button>
+        <div class="paper letter" id="gletter" hidden><span class="tape" aria-hidden="true"></span><p class="msg" id="gmsg"></p><div class="sig" id="gsig"></div></div>
+      </div>
+    </div>
+    <div class="endnote">
+      <p class="lead">Spotify にログインすると、フルで聴けます。</p>
+      <a class="am" id="gfull2" target="_blank" rel="noopener" aria-label="Spotify で開く（新しいタブ）"><span class="amtext">Spotify で開く ↗</span></a>
+      <p class="credit">曲の情報と再生には <a href="https://www.spotify.com/" target="_blank" rel="noopener">Spotify</a> を利用しています。</p>
+      <a class="pill light" href="./">プレイリストを作る</a>
+    </div>
+  </div>
+  <div class="dock pre" id="dock" hidden>
+    <div class="spembed" id="spEmbedG"></div>
+    <div class="top">
+      <div class="now"><div class="pos num" id="gpos"></div><div class="name" id="gname"></div><div class="ar" id="gartist"></div></div>
+      <button type="button" id="gprev" aria-label="前の曲"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 5h2v14H6zM20 5v14L9 12z"/></svg></button>
+      <button type="button" id="gplay" class="pp" aria-label="再生"><svg viewBox="0 0 24 24" fill="currentColor" id="gppi"><path d="M7 4v16l13-8z"/></svg></button>
+      <button type="button" id="gnext" aria-label="次の曲"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M16 5h2v14h-2zM4 5v14l11-7z"/></svg></button>
+    </div>
+    <div class="tbar"><i id="gbar"></i></div>
+    <div class="times num"><span id="gcur">0:00</span><a class="am" id="gfull" target="_blank" rel="noopener" aria-label="Spotify で開く（新しいタブ）"><span class="amtext">Spotify で開く ↗</span></a><span id="gdur">0:30</span></div>
+  </div>
+</section>
+
+<style>
+.toast{position:fixed;left:50%;top:max(16px,env(safe-area-inset-top));z-index:30;background:var(--card);color:var(--ink);border-radius:4px;padding:10px 10px 10px 18px;display:flex;gap:12px;align-items:center;font-size:15px;
+  box-shadow:0 12px 30px -10px rgba(0,0,0,.45);max-width:calc(100vw - 32px);transform:translate(-50%,0);opacity:1;transition:transform 400ms ease,opacity 400ms ease}
+.toast[data-hidden]{transform:translate(-50%,-140%);opacity:0;pointer-events:none}
+.toast button{color:var(--wood-dk);font-weight:700;min-height:40px;padding:0 10px;border-radius:6px;text-decoration:underline}
+</style>
+<div class="toast" id="toast" data-hidden role="status"><span id="tmsg"></span><button type="button" id="tact" hidden></button></div>
+
+<style>
+:root{--ink:#362921;--mute:#705e50;--accent:#a43c26;--bar:#352923;--rule:#ded8cb;--paper:#fffdf5;--card:#fcf5e5;--shadow:0 1px 1px #3917004d,0 4px 6px -3px #44240b55,0 15px 22px -12px #3a160755}
+html{scroll-padding-block:16px 112px}
+body{background-color:#c79364;
+ background-image:radial-gradient(ellipse at 30% 0,#ffdda568,transparent 65%),url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1920' height='540'%3E%3Cfilter id='w'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.004 .19' numOctaves='4' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .24 0 0 0 0 .09 0 0 0 0 .01 0 .86 0 0 -.28'/%3E%3C/filter%3E%3Cpath filter='url(%23w)' d='M0 0h1920v540H0z'/%3E%3C/svg%3E"),repeating-linear-gradient(0deg,#673f2855 0 1px,#ffd49844 1px 2px,#82542d10 3px,transparent 26px,#fff2c014 168px,#653a211a 179px,#52250930 180px)}
+header{max-width:1140px;padding:24px 32px 10px}
+.logo{display:flex;gap:9px;align-items:center;font-size:23px;letter-spacing:.025em;padding:11px 20px;background:#fff0bbeb;clip-path:polygon(0 0,100% 0,99% 20%,100% 35%,99% 55%,100% 85%,99% 100%,0 100%,1% 75%,0 50%,1% 28%)}
+.logo:before{content:"";width:25px;height:25px;border-radius:50%;background:radial-gradient(circle,#fff3c9 12%,#a73c25 14% 29%,#fff3c9 30% 34%,#a73c25 35% 52%,#d46446 54% 57%,#a73c25 59%)}
+#sfx,.tabs,.burnbar{background:#30211be8;color:#fffaec;box-shadow:inset 0 1px #ffffff42,0 2px 3px #35190040,0 8px 18px -8px #32150788;backdrop-filter:blur(15px);border-radius:99px}
+#sfx{display:flex;align-items:center;gap:8px;transform:none;font-weight:700}
+#sfx:active{transform:scale(.97)}
+#sfx:before{content:"";width:7px;height:7px;border-radius:50%;background:#938679}
+#sfx[aria-pressed=true]:before{background:#ffc873;box-shadow:0 0 7px #ffa834}
+.stage{display:grid;justify-items:center;align-content:center;padding:4px 0;position:sticky;top:20px}
+.tabs{display:flex;padding:4px}
+.tabs button{min-height:44px;min-width:118px;font-size:15px;font-weight:700;border-radius:50px}
+.tabs button[aria-pressed=true],#burn{background:#fff8e8;color:var(--ink);box-shadow:0 2px 3px #14090040}
+.palette{background:var(--paper);color:var(--ink);gap:10px;padding:5px 14px 5px 18px;border-radius:4px;box-shadow:var(--shadow);font-size:14px;font-weight:700;transform:rotate(1deg)}
+.papers{display:grid;gap:26px}
+.sheet{border-radius:3px;padding:24px 26px}
+.sheet h2{font:600 22px/1.3 var(--hand);display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:14px}
+.sheet small,.count{font:500 13px/1.5 var(--ui);letter-spacing:.02em;color:var(--mute);font-variant-numeric:tabular-nums}
+.sheet .tape{background:#f9d179bd;width:88px;margin-left:-44px;transform:rotate(-5deg)}
+.card{background:var(--card);transform:rotate(.45deg)}
+.card .tape{background:#c7d6b8d9;transform:rotate(4deg)}
+.leaf{padding-left:46px;background-image:linear-gradient(90deg,transparent 30px,#dc817e88 30px 31px,transparent 31px);transform:rotate(-.4deg)}
+.leaf:before{content:"";position:absolute;left:10px;top:36px;width:9px;height:9px;border-radius:50%;background:#b07c4f;box-shadow:inset 0 1px 3px #4f3119,0 96px #b07c4f,0 192px #b07c4f,0 288px #b07c4f}
+.sheet label.f{display:block;margin:14px 0 0}
+.sheet textarea{min-height:104px}
+.sheet input::placeholder{color:#87796d}
+.search button,.ic.add,.modal .pill:not(.ghost2){background:var(--accent);color:white}
+.search button{width:48px;height:48px;flex:none;display:grid;place-items:center;border-radius:50%;box-shadow:inset 0 1px #ffffff4d,0 2px 3px #660e0026}
+#q,#refine,.linkbox input{background:#f5f0e4;box-shadow:inset 0 1px 3px #63411b21;border:1px solid #62462026;border-radius:12px;padding:10px 14px;font-size:16px}
+#refine{grid-column:1/-1;margin-bottom:6px;background:transparent;box-shadow:none}
+#q:focus,#refine:focus{border-color:var(--accent);background:white;box-shadow:0 0 0 3px #b8482317}
+.sheet .rating{display:inline-block;font:700 10px/14px system-ui;color:white;background:#726254;width:14px;text-align:center;border-radius:3px;margin-left:5px;vertical-align:2px}
+.row .ic.add{background:#f8e7df;color:var(--accent)}
+.empty{font:16px var(--hand);text-align:center;padding:15px 0;border-block:1px solid #dccdbb}
+.burnbar{position:fixed;bottom:max(14px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);width:min(540px,calc(100% - 24px));padding:8px 8px 8px 22px;display:flex;justify-content:space-between;align-items:center;gap:8px;z-index:5;border-radius:20px}
+.burnbar p{font-size:14px;margin:0;font-variant-numeric:tabular-nums}
+#burn{flex:none;min-width:168px;border-radius:14px}
+#burn:disabled{background:#58483e;color:#eadfd1;opacity:1;box-shadow:none}
+#gift{padding-bottom:calc(190px + env(safe-area-inset-bottom))}
+:focus-visible{outline-color:#96432e}
+@media(hover:hover) and (pointer:fine){
+ .row:hover{background:#f6eddc}
+ .ic.add:hover:not(:disabled){background:#f7d4bc}
+ #burn:hover:enabled{background:#ffe8ab}
+ .search button:hover{background:#8b2c1b}
+ .tabs button[aria-pressed=false]:hover{background:#ffffff18;color:white}
+}
+.desk{margin:auto;max-width:1140px;padding:32px 32px calc(128px + env(safe-area-inset-bottom));display:grid;grid-template-columns:5fr 6fr;gap:28px;align-items:start}
+#preview{height:clamp(350px,47dvh,445px);display:grid;place-items:center}
+#preview .player{--s:clamp(174px,23dvh,210px)}
+#preview .pad>*{min-height:0;min-width:0}
+#preview .case{--s:min(33vw,37dvh,350px);transform:rotate(-6deg)}
+.case{background:linear-gradient(120deg,#ffffffcf,#ffffff35 32%,#b1bfd2a6 70%,#fff9),#cdd6ea;box-shadow:inset 0 0 0 2px #ffffffdc,inset 0 0 0 4px #8596af80,inset 0 0 0 7px #fff8,0 2px 1px #7383a3,0 8px 12px -6px #19284755,0 25px 30px -15px #23345970}
+.case:before{width:9%;background:repeating-linear-gradient(90deg,#26334e,#59647e 1px,#19233a 2px,#1c2741 4px);box-shadow:2px 0 #fff9,4px 0 #66779480}
+.case:after{content:"";position:absolute;inset:2% 1.5% 2% 11%;border:1px solid #fff9;box-shadow:inset 0 0 4px #40577e77;border-radius:3px;pointer-events:none}
+.disc{background:radial-gradient(circle,#a0adcb 8%,#fff9 8.6% 12%,#8695b5 12.6%,#ffffffcd 13% 15%,#788aab88 15.6%,transparent 16.2% 67%,#fff9 68%,#94a2b8 69%,#fff 70%),repeating-radial-gradient(#fff2 0 .5px,transparent 1px 2px),conic-gradient(from 31deg,#b7c4dd,#baeaff 7%,#cbfff0 10%,#fff7c8 13%,#f9ccec 16%,#bac3e3 21%,#f8faff 33%,#afbdd7 46%,#b0deff 54%,#cbffea 59%,#fff5c5 62%,#ffc7ec 66%,#bec9eb 70%,white 86%,#b7c4dd)}
+.ghost{opacity:.58}
+.palette,.pens{display:flex;align-items:center}
+.pens button{width:44px;height:44px;display:grid;place-items:center;padding:0}
+.pens button:before{content:"";width:26px;height:26px;border-radius:50%;background:var(--c);box-shadow:inset 0 0 0 1px #19243a20}
+.pens button[aria-pressed=true]:before{box-shadow:0 0 0 3px white,0 0 0 5px #42342a}
+.sheet .two input{margin-top:6px}
+.search{display:flex;gap:8px}
+#shint:empty,#results:empty{display:none}
+#shint{font-size:13px;min-height:24px;padding-right:98px;overflow-wrap:anywhere}
+#fold{position:absolute;right:0;top:113px;height:44px;color:var(--accent);font-size:13px;font-weight:600}
+#results{max-height:min(44dvh,390px);overflow:auto;margin-top:4px}
+.row{gap:6px;padding:8px 0}
+.row .tx{padding-left:5px}
+.row .tx b,.row .no{font:600 15px/1.45 var(--ui)}
+.row .no{width:20px}
+.row .ic.added,.row .ic.on{background:#def6ef;color:#10725a;opacity:1}
+.modal,.toast{border-radius:18px}
+.linkbox button{flex:none}
+.modal h3{font:700 20px var(--ui)}
+.modal .drive{width:128px}
+.modal:has(.share:not([hidden])) :is(.drive,.pct,.prog){display:none}
+@media(max-width:850px){
+ .desk{grid-template-columns:1fr;max-width:640px;padding:12px 14px calc(110px + env(safe-area-inset-bottom));gap:26px}
+ header{padding: max(8px,env(safe-area-inset-top)) 18px 8px}
+ .stage{position:static;padding:12px 0 6px;border-radius:18px}
+ #preview{height:208px}
+ #preview .case{--s:174px}
+ #preview .player{--s:105px}
+ #preview .screen{padding:5px;gap:2px}
+ #preview .np,#preview .bar{font-size:9px}
+ .tabs{padding:3px}
+ .tabs button{min-width:106px}
+ .burnbar p{font-size:12px}
+ #burn{min-width:0;padding:0 16px;font-size:14px}
+ .palette{gap:4px;font-size:12px}
+ .row{gap:3px}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}button:active:not(:disabled){transform:none}}
+.count{float:right;line-height:1.6}
+.note{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center}
+.note h2,.search,#results,.note>.credit{grid-column:1/-1}
+.note #shint{grid-column:1;min-width:0}
+.note #fold{grid-column:2;justify-self:end;margin:0}
+#fold{position:static;margin-top:4px}
+#shint{padding:0;min-height:0;margin:4px 0 0}
+#shint:not(:empty){min-height:44px;display:flex;align-items:center}
+.row .tx b{white-space:normal;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+#gift .side{min-width:0}
+@media(max-width:480px){
+ #gift .dock{width:calc(100% - 16px);padding:12px}
+ #gift .dock .top{gap:4px}
+}
+.scrim[data-closed]{visibility:hidden;transition:opacity 160ms var(--ease-out),visibility 0s 160ms}
+@media(max-width:850px){
+ header{padding-top:max(14px,env(safe-area-inset-top))}
+ .logo{font-size:18px;padding:10px 12px}
+ .logo:before{width:20px;height:20px}
+ .stage{padding:0}
+ .palette{padding:3px 9px}
+ .sheet{padding:22px 16px 18px}
+ .sheet h2{font-size:19px;margin-bottom:12px}
+ .sheet small{font-size:12px}
+ .leaf{padding-left:34px;background-position:-7px 0}
+ .leaf:before{left:7px}
+ .burnbar{padding-left:14px}
+}
+@media(max-width:360px){.sheet h2{flex-wrap:wrap}.palette{padding-inline:3px}.sheet small{font-size:11px}}
+@media(prefers-contrast:more){.tabs,#sfx,.burnbar{background:#261a15}}
+/* オーバーレイ型のスクロールバーにもボタンが隠れない余白 */
+#results{overflow-x:hidden;overflow-y:auto;scrollbar-gutter:stable;padding-inline-end:20px;scroll-padding-block:6px;grid-auto-rows:max-content}
+#results .row{min-height:61px}
+#results .ic:focus-visible{outline-offset:-3px}
+#tracks .row{border-radius:6px}
+#tracks .current{background:#f6e2bd;box-shadow:0 0 0 3px #f6e2bd}
+#tracks .current .no{color:var(--accent)}
+#tracks .cover{position:relative;padding:0;border-radius:6px;overflow:hidden}
+#tracks .cover img,#tracks .cover .ph{display:block}
+.cover .symbol{position:absolute;inset:0;display:grid;place-items:center;color:white;background:#150c0785}
+.cover:disabled{opacity:.7}
+.cover:disabled .symbol{display:none}
+.cover .symbol svg{width:22px;height:22px}
+#tracks .current .symbol{background:#8e301bba}
+.card h2{margin:0;flex:1}
+.trackHead{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.trackHead h2{justify-content:flex-start;gap:10px}
+#playList{display:flex;gap:5px;align-items:center;color:var(--accent);min-height:44px;font-size:14px;font-weight:700;white-space:nowrap;padding:0 4px}
+#playList svg{width:17px;height:17px}
+.burnbar{display:grid;grid-template-columns:1fr auto;gap:0 8px;padding:8px 10px 8px 16px}
+#listen{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:2px;padding-bottom:6px;border-bottom:1px solid #fff3;margin-bottom:8px}
+#listen .ic{color:var(--cream);padding:0}
+#listen #toggleTrack{color:var(--ink);background:var(--cream)}
+#listen .info{flex:1;display:grid;gap:1px;margin-right:4px;position:relative}
+#playingName{font-size:14px;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:700;padding:0;opacity:1}
+#elapsed{font:12px/1.2 system-ui;font-variant-numeric:tabular-nums;color:#ecdbc8}
+#seek{appearance:auto;accent-color:#ffc46c;padding:0;height:20px;margin:0;border:0;cursor:pointer;background:transparent}
+#listen :focus-visible,.burnbar :focus-visible{outline-color:#ffd293}
+@media(hover:hover) and (pointer:fine){
+ #listen .ic:hover:enabled{background:#fff2}
+ #tracks .cover:hover .symbol{background:#692111a8}
+ #tracks [data-a=rm]:hover{color:var(--accent);background:#f7d4bc}
+}
+@media(min-width:851px){
+ .burnbar{width:min(476px,calc(45.45vw - 42px));left:calc(50% - min(27.2727vw - 11px,300px));transform:translateX(-50%)}
+ #burn{min-width:142px;font-size:15px}
+ #preview{height:clamp(260px,100dvh - 420px,440px)}
+ #preview .case{--s:clamp(214px,min(33vw,100dvh - 480px),350px)}
+ #preview .player{--s:clamp(138px,50dvh - 220px,205px)}
+}
+@media(max-width:850px){
+ #results{margin-right:-8px;padding-inline-end:18px}
+ .desk{padding-bottom:calc(198px + env(safe-area-inset-bottom))}
+ html{scroll-padding-bottom:calc(178px + env(safe-area-inset-bottom))}
+ .burnbar{padding:7px 8px 7px 12px;bottom:max(8px,env(safe-area-inset-bottom))}
+ #listen{gap:0}
+ #burn{min-height:44px}
+}
+@media(max-width:480px){
+ #tracks .row{gap:0}
+ #tracks .no{width:16px;margin-right:5px;font-size:12px}
+ #tracks .tx{padding-left:7px}
+ #tracks .tx b{font-size:14px}
+ .trackHead h2{gap:5px;font-size:17px;flex-wrap:wrap}
+ #playList{font-size:13px}
+ .trackHead{gap:2px}
+}
+@media(max-width:365px){
+ #tracks .no{display:none}
+ #tracks .row{display:grid;grid-template-columns:44px 1fr 44px 44px 44px}
+ #listen .ic{width:40px}
+}
+@media(max-height:610px) and (min-width:851px){
+ .stage{position:static;padding-bottom:155px}
+}
+.toast{width:max-content;max-width:calc(100% - 24px);font-size:14px}
+.toast button{flex:none;white-space:nowrap}
+#tmsg{overflow-wrap:anywhere}
+#listen #playingName{line-height:1.4}
+#tracks .current .tx b{color:#612211}
+@media(min-width:851px) and (max-height:668px){
+ header{padding-block:12px 0}
+ .desk{padding-top:18px}
+ #preview{height:244px}
+ #preview .player{--s:126px}
+ #preview .screen{padding:6px;gap:3px}
+ #preview .np{font-size:10px}
+}
+@media(max-width:850px){
+ #tracks .row{scroll-margin-block:6px}
+ #make:has(#listen:not([hidden])) .note{scroll-margin-bottom:14px}
+}
+@media(max-width:365px){
+ .trackHead h2{font-size:16px}
+ #tracks .row .tx b{font-size:13px;-webkit-line-clamp:3}
+ .toast{padding:8px 6px 8px 12px;gap:4px}
+}
+</style>
+<audio id="au" preload="none"></audio>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const PENS=[['#1d1d1f','黒'],['#2448c8','青'],['#c8323c','赤'],['#d94f8a','ピンク'],['#1f7a5a','緑']];
+const BODIES=['#f4f5f7','#c9ced8','#ffc2d6','#a9bbff','#2a2d35'];
+const CAP={cd:15,pl:30};
+const SVG={
+  play:'<path d="M7 4v16l13-8z"/>',pause:'<path d="M6 4h4v16H6zM14 4h4v16h-4z"/>',
+  prev:'<path d="M6 5h2v14H6zM20 5v14L9 12z"/>',next:'<path d="M16 5h2v14h-2zM4 5v14l11-7z"/>'
+};
+const ICON={
+  play:`<svg viewBox="0 0 24 24" fill="currentColor">${SVG.play}</svg>`,
+  pause:`<svg viewBox="0 0 24 24" fill="currentColor">${SVG.pause}</svg>`,
+  plus:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
+  check:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5 9-10"/></svg>',
+  up:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m6 14 6-6 6 6"/></svg>',
+  down:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m6 10 6 6 6-6"/></svg>',
+  x:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>',
+  prev:`<svg viewBox="0 0 24 24" fill="currentColor">${SVG.prev}</svg>`,
+  next:`<svg viewBox="0 0 24 24" fill="currentColor">${SVG.next}</svg>`
+};
+
+/* ---------- 音（Web Audio・ファイル不要） ---------- */
+let sfxOn=true,ac=null,hum=null;
+try{sfxOn=localStorage.getItem('osw-sfx')!=='0'}catch(e){}
+const ctx=()=>{if(!ac){try{ac=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(ac&&ac.state==='suspended')ac.resume();return ac};
+function blip(f=520,d=.05,g=.05){if(!sfxOn)return;const a=ctx();if(!a)return;const o=a.createOscillator(),v=a.createGain();o.type='triangle';o.frequency.value=f;v.gain.setValueAtTime(g,a.currentTime);v.gain.exponentialRampToValueAtTime(.0001,a.currentTime+d);o.connect(v).connect(a.destination);o.start();o.stop(a.currentTime+d)}
+function humStart(){if(!sfxOn)return;const a=ctx();if(!a)return;const len=a.sampleRate*2,buf=a.createBuffer(1,len,a.sampleRate),d=buf.getChannelData(0);for(let i=0;i<len;i++)d[i]=Math.random()*2-1;
+  const n=a.createBufferSource();n.buffer=buf;n.loop=true;const lp=a.createBiquadFilter();lp.type='lowpass';lp.frequency.value=700;const o=a.createOscillator();o.frequency.value=96;const og=a.createGain();og.gain.value=.025;const g=a.createGain();g.gain.setValueAtTime(0,a.currentTime);g.gain.linearRampToValueAtTime(.06,a.currentTime+.4);
+  n.connect(lp).connect(g);o.connect(og).connect(g);g.connect(a.destination);n.start();o.start();hum={n,o,g}}
+function humStop(){if(!hum||!ac)return;const{n,o,g}=hum;g.gain.linearRampToValueAtTime(0,ac.currentTime+.3);n.stop(ac.currentTime+.35);o.stop(ac.currentTime+.35);hum=null}
+function chime(){blip(784,.25,.06);setTimeout(()=>blip(1175,.4,.06),140)}
+const sfxBtn=$('sfx');
+const paintSfx=()=>{sfxBtn.textContent=sfxOn?'効果音 ON':'効果音 OFF';sfxBtn.setAttribute('aria-pressed',sfxOn)};
+paintSfx();
+sfxBtn.onclick=()=>{sfxOn=!sfxOn;paintSfx();try{localStorage.setItem('osw-sfx',sfxOn?'1':'0')}catch(e){}if(sfxOn)blip()};
+
+/* ---------- トースト（transitionなので連打しても途切れない） ---------- */
+let tTimer;
+function toast(msg,action,fn){
+  $('tmsg').textContent=msg;const b=$('tact');
+  if(action){b.hidden=false;b.textContent=action;b.onclick=()=>{hideToast();fn()}}else b.hidden=true;
+  $('toast').removeAttribute('data-hidden');clearTimeout(tTimer);tTimer=setTimeout(hideToast,action?5000:2400);
+}
+function hideToast(){$('toast').setAttribute('data-hidden','')}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)clearTimeout(tTimer);else if(!$('toast').hasAttribute('data-hidden'))tTimer=setTimeout(hideToast,2400)});
+
+/* ---------- iTunes Search API（JSONP・キー不要） ---------- */
+/* 中継サーバーを使う場合のURL（今は未使用。Apple が Cloudflare からの問い合わせを断るため）。
+   空のままなら Apple に直接問い合わせる。 */
+const PROXY='';
+function itunes(path){
+  if(PROXY)return fetch(PROXY.replace(/\/$/,'')+'/'+path).then(r=>{if(!r.ok)throw new Error('http '+r.status);return r.json()});
+  // まず普通の読み込み（fetch）を試し、だめなら従来の方法（JSONP）に切り替える。
+  // iPhone のブラウザで片方だけ失敗しても、もう片方で取れるようにする。
+  const url='https://itunes.apple.com/'+path;
+  return timed('fetch',path,fetchJSON(url)).catch(()=>timed('jsonp',path,jsonp(url)));
+}
+function fetchJSON(url){
+  const ctl=typeof AbortController==='function'?new AbortController():null;
+  const t=setTimeout(()=>ctl&&ctl.abort(),12000);
+  return fetch(url,{mode:'cors',credentials:'omit',signal:ctl?.signal}).then(r=>{
+    if(!r.ok)throw new Error('http '+r.status);
+    return r.text();
+  }).then(txt=>JSON.parse(txt.trim())).finally(()=>clearTimeout(t));
+}
+/* ?debug を付けて開くと、読み込みの成否を画面に出す（原因調べ用） */
+const DEBUG=/[?&]debug\b/.test(location.search);
+function timed(kind,path,p){
+  const t0=performance.now();
+  return p.then(d=>{diag(kind,path,'OK '+((d&&(d.results||d.data))||[d]).length+'件',t0);return d},e=>{diag(kind,path,'NG '+(e&&(e.name+': '+e.message)),t0);throw e});
+}
+function diag(kind,path,msg,t0){
+  if(!DEBUG)return;
+  let box=document.getElementById('diag');
+  if(!box){box=document.createElement('pre');box.id='diag';box.style.cssText='position:fixed;left:8px;right:8px;top:8px;z-index:99;max-height:40vh;overflow:auto;background:#111;color:#9f9;font:11px/1.4 monospace;padding:8px;border-radius:8px;white-space:pre-wrap;margin:0';document.body.appendChild(box);
+    box.textContent=navigator.userAgent+'\n'}
+  box.textContent+=`${kind} ${Math.round(performance.now()-t0)}ms ${msg}  ${path.slice(0,60)}\n`;
+}
+function jsonp(url){return new Promise((res,rej)=>{
+  const cb='osw'+Date.now()+Math.floor(Math.random()*1e6),s=document.createElement('script');
+  const clean=()=>{clearTimeout(t);try{delete window[cb]}catch(e){window[cb]=undefined}s.remove()};
+  const t=setTimeout(()=>{clean();rej(new Error('timeout'))},15000);
+  window[cb]=d=>{clean();res(d)};s.onerror=()=>{clean();rej(new Error('script load error'))};
+  s.src=url+(url.includes('?')?'&':'?')+'callback='+cb;document.head.appendChild(s);
+})}
+/* Deezer API（キー不要・JSONP）。曲の検索・取得はすべてここを通す */
+function dz(path){
+  const url='https://api.deezer.com/'+path+(path.includes('?')?'&':'?')+'output=jsonp';
+  const once=()=>timed('deezer',path,jsonp(url).then(d=>{if(d&&d.error)throw new Error(d.error.message||'deezer error');return d}));
+  return once().catch(()=>new Promise(r=>setTimeout(r,1000)).then(once));
+}
+const dnorm=r=>({at:Date.now(),id:r.id,src:'dz',album:r.album?.title||'',explicit:!!r.explicit_lyrics,name:r.title||'(無題)',artist:r.artist?.name||'',art:r.album?.cover_xl||r.album?.cover_big||'',thumb:r.album?.cover_medium||r.album?.cover_small||'',prev:r.preview||'',url:r.link||('https://www.deezer.com/track/'+r.id)});
+/* Deezer の試聴URLには期限がある。古くなったら（開きっぱなしのページなど）取り直してから鳴らす */
+const STALE=15*60*1000;
+const isStale=t=>t&&t.src==='dz'&&(!t.at||Date.now()-t.at>STALE);
+async function refreshTrack(t){
+  const d=await dz('track/'+t.id);
+  if(d&&d.preview){t.prev=d.preview;t.at=Date.now();diag('audio','track/'+t.id,'試聴URLを取り直し',performance.now())}
+  return t;
+}
+/* Spotify：鍵を隠すため、Cloudflare の中継サーバー経由で問い合わせる */
+const SPW='https://tracks-for-you-spotify.logical-bear-ishi.workers.dev';
+function spApi(path){
+  const ctl=typeof AbortController==='function'?new AbortController():null;const t=setTimeout(()=>ctl&&ctl.abort(),15000);
+  return timed('spotify',path,fetch(SPW+path,{signal:ctl?.signal}).then(r=>r.json().then(d=>{if(!r.ok||d.error)throw new Error(d.error||('http '+r.status));d.results=d.tracks;return d})).finally(()=>clearTimeout(t)));
+}
+const SPID=/^[A-Za-z0-9]{22}$/;
+const snorm=r=>{const im=r.album?.images||[];return {id:r.id,src:'sp',album:r.album?.name||'',explicit:!!r.explicit,name:r.name||'(無題)',artist:(r.artists||[]).map(a=>a.name).join(', '),
+  art:im[0]?.url||'',thumb:(im[1]||im[0])?.url||'',prev:'spotify:track:'+r.id,url:r.external_urls?.spotify||('https://open.spotify.com/track/'+r.id),dur:(r.duration_ms||0)/1000}};
+async function spTracks(ids){
+  const out=[];
+  for(let i=0;i<ids.length;i+=30){const d=await spApi('/tracks?ids='+ids.slice(i,i+30).join(','));out.push(...(d.tracks||[]))}
+  const map=new Map(out.filter(Boolean).map(r=>[r.id,snorm(r)]));
+  return ids.map(id=>map.get(id)||null);
+}
+
+/* Spotify の埋め込みプレーヤーを、<audio> と同じ使い方で操作できるようにする */
+const SP=(()=>{
+  let host=null,ctl=null,api=null,loading=null,uri='',pendingPlay=false,st={paused:true,pos:0,dur:0},ended=false,hintT=0;
+  const ev={};
+  const fire=n=>{const e={type:n};const h=obj['on'+n];if(h)h(e);(ev[n]||[]).forEach(f=>f(e))};
+  function boot(){
+    if(loading)return loading;
+    loading=new Promise(res=>{
+      window.onSpotifyIframeApiReady=A=>{api=A;res(A)};
+      const s=document.createElement('script');s.src='https://open.spotify.com/embed/iframe-api/v1';s.async=true;document.body.appendChild(s);
+    });
+    return loading;
+  }
+  function create(first){
+    return boot().then(A=>new Promise(res=>{
+      if(ctl)return res(ctl);
+      const el=document.createElement('div');host.innerHTML='';host.appendChild(el);
+      A.createController(el,{uri:first,width:'100%',height:80},c=>{
+        ctl=c;
+        c.addListener('ready',()=>res(c));
+        c.addListener('playback_update',e=>{
+          const d=e.data||{},was=st.paused,last=st.pos;
+          st={paused:!!d.isPaused,pos:(d.position||0)/1000,dur:(d.duration||0)/1000};
+          if(was&&!st.paused){clearTimeout(hintT);ended=false;fire('play')}
+          if(!was&&st.paused){
+            // 曲の終わりで止まったら ended として扱う
+            if(st.dur&&(Math.max(last,st.pos)>=st.dur-1.2||st.pos===0&&last>st.dur-2)){ended=true;fire('pause');fire('ended')}else fire('pause');
+          }
+          fire('timeupdate');
+        });
+      });
+    }));
+  }
+  const obj={
+    mount(el){host=el;boot()},
+    get src(){return uri},
+    set src(v){uri=v;ended=false;st={paused:true,pos:0,dur:0};if(ctl)ctl.loadUri(v)},
+    play(){
+      const go=c=>{c.play();clearTimeout(hintT);hintT=setTimeout(()=>{if(st.paused)toast('Spotify のプレーヤーの ▶ を押してください')},2500)};
+      if(ctl){go(ctl);return Promise.resolve()}
+      return create(uri).then(go);
+    },
+    pause(){if(ctl)ctl.pause()},
+    load(){},
+    get paused(){return st.paused},
+    get ended(){return ended},
+    get currentTime(){return st.pos},
+    set currentTime(v){if(ctl)ctl.seek(v)},
+    get duration(){return st.dur||NaN},
+    addEventListener(n,f){(ev[n]=ev[n]||[]).push(f)},
+  };
+  return obj;
+})();
+
+/* 曲IDのリストから曲情報を取る（同時に5件まで） */
+async function dzTracks(ids){
+  const out=new Array(ids.length);let i=0;
+  async function worker(){while(i<ids.length){const k=i++;try{const d=await dz('track/'+ids[k]);if(d&&d.id)out[k]=dnorm(d)}catch(e){}}}
+  await Promise.all(Array.from({length:Math.min(5,ids.length)},worker));
+  return out;
+}
+const norm=r=>({id:r.trackId,album:r.collectionName||'',explicit:r.trackExplicitness==='explicit',name:r.trackName||'(無題)',artist:r.artistName||'',art:(r.artworkUrl100||'').replace('100x100bb','600x600bb'),thumb:r.artworkUrl100||'',prev:r.previewUrl||'',url:r.trackViewUrl||''});
+
+/* ---------- 共有：中身はすべてリンクに入れる ---------- */
+const enc=o=>{const b=new TextEncoder().encode(JSON.stringify(o));let s='';b.forEach(x=>s+=String.fromCharCode(x));return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')};
+const dec=s=>{s=s.replace(/-/g,'+').replace(/_/g,'/');const bin=atob(s);return JSON.parse(new TextDecoder().decode(Uint8Array.from(bin,c=>c.charCodeAt(0))))};
+const clip=(s,n)=>Array.from(String(s??'').trim()).slice(0,n).join(''); /* 絵文字を途中で切らない */
+const safeColor=(c,list)=>list.includes(c)?c:list[0];
+
+/* ---------- 机の上の小物 ---------- */
+const today=()=>{const d=new Date();return `${d.getFullYear()}.${d.getMonth()+1}.${d.getDate()}`};
+function caseHTML(o,spin){return `<div class="case"><div class="disc ${spin||''}" style="--pen:${o.pen}"><div class="hand">
+  <div class="t">${o.title?esc(o.title):'<span class="ghost">タイトル</span>'}</div>
+  <div class="d num">${esc(o.date||today())}</div>
+  <div class="w">${[o.to,o.fr].filter(Boolean).map(esc).join('　')}</div></div></div></div>`}
+function playerHTML(o){
+  const keys=o.live
+    ?`<button class="u" type="button" aria-label="手紙を見る" data-k="msg">${ICON.up}</button><button class="l" type="button" aria-label="前の曲" data-k="prev">${ICON.prev}</button><button class="c" type="button" aria-label="再生・一時停止" data-k="play"></button><button class="r" type="button" aria-label="次の曲" data-k="next">${ICON.next}</button><button class="dn" type="button" aria-label="曲目を見る" data-k="list">${ICON.down}</button>`
+    :`<span class="u">${ICON.up}</span><span class="l">${ICON.prev}</span><span class="c"></span><span class="r">${ICON.next}</span><span class="dn">${ICON.down}</span>`;
+  return `<div class="player" style="--body:${o.body};--pen:${o.pen}">
+  <div class="screen"><div class="bar num"><span class="pl-t">${o.title?esc(o.title):'♪'}</span><span id="pPos">${esc(o.pos||'')}</span></div>
+    <div class="art" id="pArt" ${o.art?`style="background-image:url('${esc(o.art)}')"`:''}></div>
+    <div class="np"><b id="pName">${esc(o.name||'')}</b><span id="pSub">${esc(o.sub||'')}</span></div></div>
+  <div class="pad">${keys}</div>
+  </div>`}
+
+/* =====================================================
+   受け取る
+   ===================================================== */
+const fmt=s=>`${Math.floor(s/60)}:${String(Math.floor(s%60)).padStart(2,'0')}`;
+const params=new URLSearchParams(location.search);
+if(params.get('g'))initGift(params.get('g'));else initMake();
+
+function initGift(code){
+  $('make').hidden=true;$('gift').hidden=false;
+  let g;
+  try{g=dec(code);if(!Array.isArray(g.i))throw 0}catch(e){
+    $('gift').innerHTML='<div class="paper gerr"><span class="tape" aria-hidden="true"></span><h2>リンクが読めませんでした</h2><p>途中で切れているかもしれません。送ってくれた人に、もう一度リンクを確かめてもらってください。</p><a class="pill" href="./">自分で1枚焼く</a></div>';return}
+  const m=g.m==='pl'?'pl':'cd',title=clip(g.t,30),to=clip(g.to,20),fr=clip(g.fr,20),msg=clip(g.msg,300),pi=Math.min(Math.max(g.c|0,0),4);
+  const pen=PENS[pi][0],body=BODIES[pi],date=clip(g.d,12);
+  const ids=g.i.filter(x=>typeof x==='string'&&SPID.test(x)).slice(0,CAP[m]);
+  document.title=(title||'おくりもの')+'｜tracks for you';
+  $('eaddr').textContent=to||'あなたへ';
+  $('efrom').textContent=fr;
+  $('gto').textContent=[to,fr].filter(Boolean).join('　')||'あなたへのおくりもの';
+  $('gmsg').textContent=msg;$('gsig').textContent=fr;$('gsig').style.setProperty('--pen',pen);
+  if(!msg)$('letterbox').hidden=true;
+  const fromLine=fr?(/(より|から)$/.test(fr)?fr+'の手紙':fr+'からの手紙'):'手紙';
+  $('lwho').textContent=fr?fromLine:'手紙が入っています';
+  /* 手紙はタップしてひらく（めったにない操作なので、紙が開く動きを付ける） */
+  const openLetter=()=>{
+    if(!$('gletter').hidden)return;
+    blip(520,.06);
+    $('letterBtn').hidden=true;$('letterBtn').setAttribute('aria-expanded','true');
+    const L=$('gletter');L.classList.add('unfold','pre');L.hidden=false;
+    requestAnimationFrame(()=>requestAnimationFrame(()=>L.classList.remove('pre')));
+  };
+  $('letterBtn').onclick=openLetter;
+
+  let tracks=[],cur=0,gap=null,loaded=false;
+  const au=SP;SP.mount($('spEmbedG'));
+  const ready=spTracks(ids).then(list=>{tracks=list.filter(Boolean)}).catch(()=>{tracks=[]}).finally(()=>{loaded=true});
+
+  /* 開封はめったにない瞬間なので演出する。iPhoneはタップした瞬間でないと音が出せないので、読み込み済みならここで再生 */
+  $('openBtn').onclick=async()=>{
+    ctx();blip(440,.08);
+    if(!loaded){$('openBtn').textContent='読み込み中…';await ready}
+    $('closed').classList.add('out');
+    render();if(tracks.length)play(0,false);
+    setTimeout(()=>{
+      $('closed').hidden=true;$('opened').hidden=false;if(tracks.length)$('dock').hidden=false;
+      requestAnimationFrame(()=>requestAnimationFrame(()=>{$('opened').classList.remove('pre');$('dock').classList.remove('pre')}));
+    },300);
+    if(msg&&!seen())setTimeout(showLetter,1100);
+  };
+  const seenKey='tfy-letter-'+code.slice(-32);
+  const seen=()=>{try{return localStorage.getItem(seenKey)==='1'}catch(e){return false}};
+  function showLetter(){
+    $('lmTitle').textContent=fromLine;
+    $('lmMsg').textContent=msg;$('lmSig').textContent=fr;$('lmSig').style.setProperty('--pen',pen);
+    const M=$('letterModal');M.removeAttribute('inert');M.removeAttribute('data-closed');blip(520,.06);
+    setTimeout(()=>$('lmClose').focus(),50);
+    try{localStorage.setItem(seenKey,'1')}catch(e){}
+  }
+  function hideLetter(){const M=$('letterModal');if(M.hasAttribute('data-closed'))return;M.setAttribute('data-closed','');M.setAttribute('inert','')}
+  $('lmClose').onclick=hideLetter;
+  $('letterModal').onclick=e=>{if(e.target===$('letterModal'))hideLetter()};
+  document.addEventListener('keydown',e=>{if(e.key==='Escape')hideLetter()});
+
+  function render(){
+    if(!tracks.length){$('gdevice').innerHTML='<div class="paper gerr"><span class="tape" aria-hidden="true"></span><h2>曲を読み込めませんでした</h2><p>通信状況を確かめて、ページを読み込み直してみてください。</p></div>';$('glist').closest('.paper').hidden=true;return}
+    $('gdevice').innerHTML=m==='cd'?caseHTML({title,to,fr,pen,date},'spin paused'):playerHTML({body,pen,live:true,title});
+    $('glist').innerHTML=tracks.map((t,i)=>`<li data-i="${i}" tabindex="0"><span class="no num">${i+1}.</span><span class="tx"><b>${esc(t.name)}</b><span>${esc(t.artist)}</span></span></li>`).join('');
+    $('glist').onclick=e=>{const li=e.target.closest('li');if(li)play(+li.dataset.i,true)};
+    $('glist').onkeydown=e=>{if(e.key==='Enter'){const li=e.target.closest('li');if(li)play(+li.dataset.i,false)}};
+    $('gdevice').onclick=e=>{const b=e.target.closest('[data-k]');if(!b)return;blip(600,.03,.04);
+      ({play:toggle,prev:()=>play(Math.max(0,cur-1),true),next:()=>play(Math.min(tracks.length-1,cur+1),true),
+        msg:()=>{if(!$('letterbox').hidden){$('letterbox').scrollIntoView({behavior:'smooth',block:'center'});$('letterBtn').click()}},list:()=>$('glist').scrollIntoView({behavior:'smooth',block:'center'})})[b.dataset.k]()};
+  }
+  function setNow(t,i,animate){
+    const els=[$('gname'),$('gartist')];
+    const write=()=>{
+      $('gname').textContent=t.name;$('gartist').textContent=t.artist;$('gpos').textContent=`${i+1} / ${tracks.length} 曲目`;
+      for(const id of ['gfull','gfull2']){const a=$(id);if(t.url){a.href=t.url;a.removeAttribute('aria-disabled')}else{a.removeAttribute('href');a.setAttribute('aria-disabled','true')}}
+      if($('pName')){$('pName').textContent=t.name;$('pSub').textContent=t.artist;$('pPos').textContent=`${i+1}/${tracks.length}`;$('pArt').style.backgroundImage=t.art?`url("${t.art.replace(/["\\]/g,'')}")`:''}
+      els.forEach(e=>e.classList.remove('swap'))};
+    /* 曲名の入れ替えは2pxのblurでつなぐ（クロスフェードの違和感を消す） */
+    if(animate){els.forEach(e=>e.classList.add('swap'));setTimeout(write,180)}else write();
+    [...$('glist').children].forEach((li,k)=>li.setAttribute('aria-current',k===i));
+  }
+  function play(i,animate){
+    clearTimeout(gap);const t=tracks[i];if(!t)return;
+    cur=i;setNow(t,i,animate);
+    if(!t.prev){toast('この曲は試聴がありません');return}
+    const go=()=>{if(cur!==i)return;au.src=t.prev;au.play().catch(e=>{
+      diag('audio',String(t.id),'NG '+(e&&e.name),performance.now());
+      if(t._retried||t.src!=='dz'){toast('試聴できませんでした');return}
+      t._retried=1;refreshTrack(t).then(go).catch(()=>toast('試聴できませんでした'));
+    })};
+    if(isStale(t))refreshTrack(t).catch(()=>{}).then(go);else go();
+    switching=false;
+    prefetch(nextIdx(i)>=0?tracks[nextIdx(i)].prev:'');
+  }
+  let switching=false;
+  const nextIdx=i=>{for(let k=i+1;k<tracks.length;k++)if(tracks[k].prev)return k;return -1};
+  function advance(){
+    if(switching)return;switching=true;
+    const n=nextIdx(cur);
+    if(n>=0)play(n,true);else $('gpos').textContent='最後まで聴いてくれてありがとう';
+  }
+  function toggle(){if(!au.src){play(cur,false);return}au.paused?au.play().catch(()=>{}):au.pause()}
+  const spinEl=()=>$('gdevice').querySelector('.disc');
+
+  au.onplay=()=>{$('gppi').innerHTML=SVG.pause;$('gplay').setAttribute('aria-label','一時停止');spinEl()?.classList.remove('paused')};
+  au.onpause=()=>{$('gppi').innerHTML=SVG.play;$('gplay').setAttribute('aria-label','再生');spinEl()?.classList.add('paused')};
+  au.ontimeupdate=()=>{if(au.duration&&!au.paused&&au.duration-au.currentTime<EDGE&&nextIdx(cur)>=0)advance();const d=au.duration||30;$('gbar').style.transform=`scaleX(${Math.min(au.currentTime/d,1)})`;$('gcur').textContent=fmt(au.currentTime);$('gdur').textContent=fmt(d)};
+  au.onended=advance; /* 曲間は空けずに、そのまま次の曲へ */
+  $('gplay').onclick=toggle;
+  $('gprev').onclick=()=>play(Math.max(0,cur-1),true);
+  $('gnext').onclick=()=>play(Math.min(tracks.length-1,cur+1),true);
+}
+
+/* ---------- 曲間をつなぐ：次の曲を先読みし、終わる直前に切り替える ---------- */
+const warm=new Audio();warm.preload='auto';warm.muted=true;
+function prefetch(url){}
+const EDGE=.3; // 終わりの何秒前に次へ切り替えるか（試聴の末尾はフェードアウトしているので聞こえない）
+
+/* ---------- シェア画像（1200×630）：机の上のケース＋曲目カード ---------- */
+function rrect(x,X,Y,W,H,R){x.beginPath();x.moveTo(X+R,Y);x.arcTo(X+W,Y,X+W,Y+H,R);x.arcTo(X+W,Y+H,X,Y+H,R);x.arcTo(X,Y+H,X,Y,R);x.arcTo(X,Y,X+W,Y,R);x.closePath()}
+function fit(x,t,w){t=String(t||'');if(x.measureText(t).width<=w)return t;const a=Array.from(t);while(a.length&&x.measureText(a.join('')+'…').width>w)a.pop();return a.join('')+'…'}
+function lines(x,t,w,max){const a=Array.from(String(t||'')),out=[];let cur='';for(const ch of a){if(x.measureText(cur+ch).width>w&&cur){out.push(cur);cur=ch}else cur+=ch}if(cur)out.push(cur);if(out.length>max){out.length=max;out[max-1]=fit(x,out[max-1]+'…',w)}return out}
+async function makeShareImage(o){
+  const HAND='"Klee One","Hiragino Maru Gothic ProN","Noto Sans CJK JP",sans-serif',UI='"Zen Kaku Gothic New","Hiragino Sans","Noto Sans CJK JP",sans-serif';
+  // Webフォントは使う文字の分だけ読み込まれるので、描く文字をすべて渡して先に読み込んでおく
+  const text=['tracks for you 曲目ほか好きな曲を送る0123456789.…　',o.title,o.to,o.fr,o.date,...(o.tracks||[]).map(t=>t.name+t.artist)].join('');
+  try{await Promise.race([Promise.all(['600 40px "Klee One"','400 26px "Klee One"','400 18px "Zen Kaku Gothic New"'].map(f=>document.fonts.load(f,text))),new Promise(r=>setTimeout(r,2500))])}catch(e){}
+  const c=document.createElement('canvas');c.width=1200;c.height=630;const x=c.getContext('2d');
+  // 木の机
+  x.fillStyle='#b07442';x.fillRect(0,0,1200,630);
+  let seed=11;const rnd=()=>(seed=(seed*9301+49297)%233280)/233280;
+  for(let i=0;i<320;i++){x.fillStyle=rnd()<.55?`rgba(70,35,10,${(rnd()*.08).toFixed(3)})`:`rgba(255,236,205,${(rnd()*.07).toFixed(3)})`;x.fillRect(rnd()*1200,0,1+rnd()*6,630)}
+  const g=x.createRadialGradient(380,-40,40,380,-40,900);g.addColorStop(0,'rgba(255,236,200,.4)');g.addColorStop(1,'rgba(255,236,200,0)');x.fillStyle=g;x.fillRect(0,0,1200,630);
+  const shadow=(b,y)=>{x.shadowColor='rgba(40,20,0,.45)';x.shadowBlur=b;x.shadowOffsetY=y};
+  const noShadow=()=>{x.shadowColor='transparent';x.shadowBlur=0;x.shadowOffsetY=0};
+  // 左：ケース入りのCD-R、またはプレーヤー
+  x.save();x.translate(335,345);x.rotate(-4*Math.PI/180);
+  if(o.m==='pl'){
+    shadow(30,18);rrect(x,-125,-215,250,430,34);x.fillStyle=o.body||'#f4f5f7';x.fill();noShadow();
+    rrect(x,-100,-190,200,190,14);x.fillStyle='#141821';x.fill();
+    x.fillStyle='#e9ecff';x.font='600 24px '+HAND;x.textAlign='center';
+    lines(x,o.title||'tracks for you',170,3).forEach((l,i)=>x.fillText(l,0,-120+i*34));
+    const k='rgba(0,0,0,.14)';x.fillStyle=k;rrect(x,-26,30,52,150,12);x.fill();rrect(x,-75,79,150,52,12);x.fill();
+    x.fillStyle=o.body||'#f4f5f7';x.beginPath();x.arc(0,105,15,0,Math.PI*2);x.fill();
+  }else{
+    shadow(30,18);rrect(x,-225,-210,450,420,8);x.fillStyle='rgba(235,240,248,.88)';x.fill();noShadow();
+    x.fillStyle='rgba(30,20,10,.3)';rrect(x,-225,-210,34,420,8);x.fill();
+    x.strokeStyle='rgba(255,255,255,.8)';x.lineWidth=3;rrect(x,-225,-210,450,420,8);x.stroke();
+    const R=185,cx=18,cy=0;
+    let fill;if(x.createConicGradient){fill=x.createConicGradient(.7,cx,cy);[['#e9ebef',0],['#ffffff',.12],['#d3d8e0',.25],['#f4eefc',.38],['#e4f7f1',.5],['#ffffff',.62],['#d8dde6',.75],['#fbf3e2',.88],['#e9ebef',1]].forEach(([col,t])=>fill.addColorStop(t,col))}
+    else{fill=x.createLinearGradient(cx-R,cy-R,cx+R,cy+R);fill.addColorStop(0,'#f4f6fa');fill.addColorStop(.5,'#d8dde6');fill.addColorStop(1,'#fbf3e2')}
+    x.beginPath();x.arc(cx,cy,R,0,Math.PI*2);x.fillStyle=fill;x.fill();
+    x.strokeStyle='rgba(0,0,0,.1)';x.lineWidth=1.5;x.stroke();
+    x.beginPath();x.arc(cx,cy,30,0,Math.PI*2);x.fillStyle='rgba(255,255,255,.85)';x.fill();
+    x.beginPath();x.arc(cx,cy,13,0,Math.PI*2);x.fillStyle='rgba(225,230,238,1)';x.fill();
+    x.fillStyle=o.pen||'#1d1d1f';x.textAlign='center';
+    x.save();x.translate(cx,cy-92);x.rotate(-3*Math.PI/180);x.font='600 38px '+HAND;
+    const tl=lines(x,o.title||'tracks for you',270,2);tl.forEach((l,i)=>x.fillText(l,0,(i-(tl.length-1)/2)*44));x.restore();
+    x.font='400 20px '+HAND;x.fillText(o.date||'',cx,cy+78);
+    x.font='400 24px '+HAND;x.fillText(fit(x,[o.to,o.fr].filter(Boolean).join('　'),250),cx,cy+124);
+  }
+  x.restore();
+  // 右：曲目カード（OGP用は見出しの言葉）
+  x.save();x.translate(868,330);x.rotate(2*Math.PI/180);
+  shadow(26,14);x.fillStyle='#fbf8f0';x.fillRect(-265,-235,530,470);noShadow();
+  x.fillStyle='rgba(255,214,120,.85)';x.save();x.translate(0,-235);x.rotate(-3*Math.PI/180);x.fillRect(-60,-16,120,32);x.restore();
+  x.textAlign='left';x.fillStyle='#2a1d12';
+  if(o.og){
+    x.font='600 60px '+HAND;x.textAlign='center';x.fillText('好きな曲を送る',0,20);
+  }else{
+    x.font='600 32px '+HAND;x.fillText('曲目',-225,-170);
+    x.fillStyle='#c9b79c';x.fillRect(-225,-152,450,2);
+    const list=o.tracks||[],show=list.slice(0,list.length>7?6:7);
+    show.forEach((t,i)=>{
+      const y=-108+i*50;x.fillStyle='#6f5a45';x.font='600 24px '+HAND;x.fillText((i+1)+'.',-225,y);
+      x.fillStyle='#22313f';x.font='600 26px '+HAND;const nm=fit(x,t.name,330);x.fillText(nm,-188,y);
+      const used=x.measureText(nm).width;x.font='400 18px '+UI;x.fillStyle='#6f5a45';
+      const room=410-used-12;if(room>60)x.fillText(fit(x,t.artist,room),-188+used+12,y);
+    });
+    if(list.length>show.length){x.fillStyle='#6f5a45';x.font='400 22px '+HAND;x.fillText(`ほか ${list.length-show.length} 曲`,-188,-108+show.length*50)}
+  }
+  x.restore();
+  // 左上のテープのロゴ
+  x.save();x.translate(60,62);x.rotate(-2.5*Math.PI/180);x.fillStyle='rgba(255,214,120,.92)';x.shadowColor='rgba(0,0,0,.15)';x.shadowBlur=6;x.shadowOffsetY=2;
+  x.fillRect(0,-30,250,58);noShadow();x.fillStyle='#2a1d12';x.font='600 32px '+HAND;x.textAlign='left';x.fillText('tracks for you',18,10);x.restore();
+  return new Promise((res,rej)=>c.toBlob(b=>b?res(b):rej(new Error('toBlob')),'image/png'));
+}
+window.tfyShareImage=makeShareImage;
+let shareFile=null,shareText='';
+function prepareShareImage(data,msg,url){
+  shareFile=null;shareText=msg+'\n'+url;
+  $('shareFig').hidden=true;
+  makeShareImage({m:data.m,title:data.t,to:data.to,fr:data.fr,date:data.d,pen:PENS[data.c]?.[0],body:BODIES[data.c],tracks:window.tfyTracks||[]}).then(blob=>{
+    shareFile=new File([blob],'tracks-for-you.png',{type:'image/png'});
+    const u=URL.createObjectURL(blob);$('shareImg').src=u;
+    $('shareFig').hidden=false;
+  }).catch(()=>{});
+}
+let shareX='';
+/* シェアは1つのボタンに：画像つき共有 → 文章だけの共有 → Xの投稿画面、の順に使えるものを使う */
+document.addEventListener('click',e=>{
+  if(!e.target.closest('#shareBtn'))return;
+  if(shareFile&&navigator.canShare&&navigator.canShare({files:[shareFile]}))navigator.share({files:[shareFile],text:shareText}).catch(()=>{});
+  else if(navigator.share)navigator.share({text:shareText}).catch(()=>{});
+  else if(shareX)window.open(shareX,'_blank','noopener');
+});
+
+/* =====================================================
+   つくる
+   ===================================================== */
+function initMake(){
+  const S={m:'pl',tracks:[],c:0};
+  const F=['title','to','fr','msg'];
+  try{const d=JSON.parse(localStorage.getItem('tfy-sp-draft')||'null');if(d){S.m=d.mv===2&&d.m==='cd'?'cd':'pl';S.c=Math.min(Math.max(d.c|0,0),4);S.tracks=Array.isArray(d.tracks)?d.tracks.filter(t=>t&&t.id&&t.src==='sp').slice(0,30):[];F.forEach(k=>{if(typeof d[k]==='string')$(k).value=d[k]})}}catch(e){}
+  const save=()=>{try{const o={mv:2,m:S.m,c:S.c,tracks:S.tracks};F.forEach(k=>o[k]=$(k).value);localStorage.setItem('tfy-sp-draft',JSON.stringify(o))}catch(e){}};
+  const au=SP;SP.mount($('spEmbedM'));let playingId=null,lastResults=[];
+
+  function preview(){
+    const o={title:$('title').value.trim(),to:$('to').value.trim(),fr:$('fr').value.trim(),pen:PENS[S.c][0],body:BODIES[S.c]};
+    const first=position()>=0?current:S.tracks[0];
+    $('preview').innerHTML=S.m==='cd'?caseHTML(o):playerHTML({...o,art:first?.art,name:first?first.name:'曲未選択',sub:first?first.artist:'',pos:S.tracks.length?`${Math.max(0,position())+1}/${S.tracks.length}`:''});
+  }
+  function renderMedia(){document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===S.m));$('penlabel').textContent=S.m==='cd'?'ペンの色':'本体の色'}
+  function renderPens(){$('pens').innerHTML=PENS.map((p,i)=>`<button type="button" style="--c:${S.m==='cd'?p[0]:BODIES[i]}" aria-pressed="${i===S.c}" aria-label="${S.m==='cd'?p[1]:['白','シルバー','ピンク','ブルー','黒'][i]}" data-i="${i}"></button>`).join('')}
+  function renderTracks(newId){
+    const cap=CAP[S.m],n=S.tracks.length;
+    $('tlcount').textContent=`${n} / ${cap} 曲`;
+    $('tracks').innerHTML=n?S.tracks.map((t,i)=>`<li class="row${t.id===newId?' new':''}" data-i="${i}"><span class="no num">${i+1}.</span><button class="cover ic" type="button" data-a="listen" ${t.prev?'':'disabled'}>${t.thumb?`<img src="${esc(t.thumb)}" alt="" loading="lazy">`:'<span class="ph"></span>'}<span class="symbol"></span></button><span class="tx"><b>${esc(t.name)}</b><span>${esc(t.artist)}${t.prev?'':' · 試聴なし'}</span></span>
+      <button class="ic" type="button" data-a="up" aria-label="上へ" ${i===0?'disabled':''}>${ICON.up}</button><button class="ic" type="button" data-a="down" aria-label="下へ" ${i===n-1?'disabled':''}>${ICON.down}</button><button class="ic" type="button" data-a="rm" aria-label="外す">${ICON.x}</button></li>`).join('')
+      :'<li class="empty">検索結果の ＋ で曲を追加</li>';
+    const over=n>cap;
+    $('burn').disabled=!n||over;
+    $('burnhint').textContent=!n?'1曲以上追加してください':over?`${S.m==='cd'?'CD-R':'プレーヤー'}は${cap}曲までです。あと${n-cap}曲外してください。`:`${n}曲・試聴 ${fmt(S.tracks.filter(t=>t.prev).length*30)}`;
+    updatePlayer();if(S.m==='cd')preview();save();
+  }
+  function renderResults(list){
+    lastResults=list;
+    $('fold').hidden=!list.length;
+    expand(true);
+
+    $('results').innerHTML=list.map(t=>`<li class="row" data-id="${t.id}">${t.thumb?`<img src="${esc(t.thumb)}" alt="" loading="lazy">`:'<span class="ph"></span>'}<span class="tx"><b>${esc(t.name)}${t.explicit?'<small class="rating" aria-label="Explicit">E</small>':''}</b><span>${esc(t.artist)}${t.album?' · '+esc(t.album):''}</span></span>
+      ${t.prev?`<button class="ic${playingId===t.id?' on':''}" type="button" data-a="pv" aria-label="${playingId===t.id?'一時停止':'試聴'}">${playingId===t.id?ICON.pause:ICON.play}</button>`:''}
+      <button class="ic add" type="button" data-a="add" aria-label="追加">${ICON.plus}</button></li>`).join('');
+    $('results').scrollTop=0;syncResults();
+  }
+
+  /* 検索は何度も使うので、結果は動かさずにすぐ出す */
+  let qTimer,qSeq=0;
+  function syncResults(){
+    const have=new Set(S.tracks.map(t=>t.id)),full=have.size>=CAP[S.m];
+    for(const row of $('results').children){
+      const id=row.dataset.id,added=have.has(id);
+      const add=row.querySelector('.add'),pv=row.querySelector('[data-a=pv]');
+      add.disabled=added||full;
+      if(add.classList.contains('added')!==added){
+        add.classList.toggle('added',added);
+        add.setAttribute('aria-label',added?'追加済み':'追加');
+        add.innerHTML=added?ICON.check:ICON.plus;
+      }
+      const on=id===playingId;
+      if(pv&&pv.classList.contains('on')!==on){
+        pv.classList.toggle('on',on);
+        pv.setAttribute('aria-label',on?'一時停止':'試聴');
+        pv.innerHTML=on?ICON.pause:ICON.play;
+      }
+    }
+  }
+  function expand(open){
+    $('results').hidden=!open;
+    $('refine').hidden=!open||allResults.length<10;
+    $('fold').setAttribute('aria-expanded',open);
+    $('fold').textContent=open?'結果を閉じる':'結果を表示';
+    if(!open)leaveSearch()
+  }
+  $('fold').onclick=()=>expand($('results').hidden);
+  function resetSearch(){
+    clearTimeout(qTimer);qSeq++;
+    leaveSearch();
+    allResults=[];$('refine').hidden=true;$('refine').value='';
+    renderResults([]);$('shint').textContent='';
+  }
+
+  // キーワード検索とアーティスト別の収録曲は一致しない。共有用IDは日本のカタログに限定。
+  const key=s=>String(s||'').normalize('NFKC').toLowerCase().replace(/[\s・—–-]+/g,' ').trim();
+  const cache=new Map();
+  function cached(path,pick){
+    if(cache.has(path))return cache.get(path);
+    const result=spApi(path).then(pick).catch(e=>{cache.delete(path);throw e});
+    if(cache.size>=12)cache.delete(cache.keys().next().value);
+    cache.set(path,result);
+    return result;
+  }
+  // 同じ曲の別アルバム（シングルとアルバム収録など）はまとめ、試聴できる版を優先する。
+  function combine(rows){
+    const seen=new Set(),list=[];
+    for(const r of rows){
+      if(!r||!r.id)continue;
+      const id=[(r.artists||[]).map(x=>x.id).join(','),key(r.name),Math.round((r.duration_ms||0)/2000),!!r.explicit].join('|');
+      if(seen.has(id))continue;
+      seen.add(id);list.push(snorm(r));
+    }
+    return list;
+  }
+  let allResults=[];
+  function showMatches(){
+    const term=key($('refine').value);
+    const list=term?allResults.filter(t=>key(t.name+' '+t.artist+' '+t.album).includes(term)):allResults;
+    if(current&&!list.some(t=>t.id===current.id))leaveSearch();
+    renderResults(list);
+    $('fold').hidden=!allResults.length;
+    $('shint').textContent=list.length?`${list.length}件`:'該当する曲がありません';
+  }
+  $('refine').oninput=showMatches;
+  async function search(q){
+    q=q.trim();resetSearch();if(!q)return;
+    const my=qSeq,term=encodeURIComponent(q),k=key(q);
+    $('shint').textContent='検索中…';
+    try{
+      const found=await cached('/search?q='+term,d=>d.tracks||[]);
+      if(my!==qSeq)return;
+      allResults=combine(found);
+      $('refine').hidden=allResults.length<10;
+      showMatches();
+    }catch(e){if(my===qSeq)$('shint').textContent='検索できませんでした。電波の良い場所で、少し待ってからもう一度お試しください。'}
+  }
+  function schedule(e){
+    resetSearch();
+    if(!e.isComposing&&$('q').value.trim())qTimer=setTimeout(()=>search($('q').value),500);
+  }
+  $('q').addEventListener('input',schedule);
+  $('q').addEventListener('compositionend',schedule);
+  $('sform').addEventListener('submit',e=>{e.preventDefault();clearTimeout(qTimer);search($('q').value);$('q').blur()});
+
+  // 曲順は再生のたびに参照。並べ替え中も同じ音源・再生位置を保つ。
+  let current=null,queued=false,request=0;
+  const position=()=>S.tracks.findIndex(t=>t.id===current?.id);
+  function adjacent(step){
+    for(let i=position()+step;i>=0&&i<S.tracks.length;i+=step){
+      if(S.tracks[i].prev)return S.tracks[i];
+    }
+  }
+  function progress(){
+    const d=Number.isFinite(au.duration)?au.duration:30;
+    $('elapsed').textContent=fmt(au.currentTime)+' / '+fmt(d);
+    $('seek').max=d;
+    $('seek').value=au.currentTime;
+  }
+  function updatePlayer(){
+    const i=position(),playing=!!current&&!au.paused&&!au.ended;
+    playingId=playing?current.id:null;
+    $('listen').hidden=!current;
+    $('playList').hidden=!S.tracks.some(t=>t.prev);
+    const inList=current&&i>=0;
+    $('playList').innerHTML=inList&&playing?ICON.pause+'一時停止':ICON.play+(inList?'再開':'連続試聴');
+    if(current){
+      $('playingName').textContent=(i>=0?(i+1)+'. ':'')+current.name;
+      $('playingName').title=current.name+' ／ '+current.artist;
+      if(current.url){$('amLink').href=current.url;$('amLink').removeAttribute('aria-disabled')}else{$('amLink').removeAttribute('href');$('amLink').setAttribute('aria-disabled','true')}
+      $('playingName').disabled=i<0;
+      $('backTrack').hidden=$('forwardTrack').hidden=i<0;
+      $('backTrack').disabled=!adjacent(-1);
+      $('forwardTrack').disabled=!adjacent(1);
+      $('toggleTrack').innerHTML=playing?ICON.pause:ICON.play;
+      $('toggleTrack').setAttribute('aria-label',playing?'一時停止':'再生');
+      progress();
+    }
+    for(const row of $('tracks').querySelectorAll('[data-i]')){
+      const idx=+row.dataset.i,t=S.tracks[idx],active=idx===i;
+      row.classList.toggle('current',active);
+      const b=row.querySelector('[data-a="listen"]');
+      b.setAttribute('aria-label',t.name+(t.prev?(active&&playing?'を一時停止':'を試聴'):'（試聴なし）'));
+      b.querySelector('.symbol').innerHTML=active&&playing?ICON.pause:ICON.play;
+    }
+    if(S.m==='pl')preview();
+    syncResults();
+  }
+  function stop(){
+    request++;current=null;queued=false;au.pause();updatePlayer();
+  }
+  function start(t,sequence,retried){
+    if(!t?.prev)return;
+    const token=++request;
+    current=t;queued=sequence;edged=false;
+    updatePlayer();
+    const go=()=>{
+      if(request!==token)return;
+      if(au.src!==t.prev||au.ended)au.src=t.prev;
+      if(sequence)prefetch(adjacent(1)?.prev||'');
+      au.play().catch(e=>{
+        if(request!==token)return;
+        diag('audio',String(t.id),'NG '+(e&&e.name),performance.now());
+        // 期限切れのURLだった可能性があるので、1回だけ取り直して再挑戦
+        if(!retried&&t.src==='dz')refreshTrack(t).then(()=>{if(request===token)start(t,sequence,true)}).catch(()=>{stop();toast('試聴できませんでした')});
+        else{stop();toast('試聴できませんでした')}
+      });
+      updatePlayer();
+    };
+    if(isStale(t))refreshTrack(t).catch(()=>{}).then(go);else go();
+  }
+  function toggle(t,sequence){
+    if(t.id===current?.id&&!au.paused){
+      request++;au.pause();updatePlayer();
+    }else start(t,sequence);
+  }
+  function leaveSearch(){
+    if(!current||queued)return;
+    if(position()>=0)queued=true;
+    else stop();
+  }
+  let edged=false;
+  au.ontimeupdate=()=>{
+    if(!current)return;progress();
+    if(queued&&!edged&&au.duration&&!au.paused&&au.duration-au.currentTime<EDGE){const n=adjacent(1);if(n){edged=true;start(n,true)}}
+  };
+  au.onplay=au.onpause=()=>{if(current)updatePlayer()};
+  au.onended=()=>{
+    if(!au.ended)return;
+    const next=queued&&adjacent(1);
+    if(next)start(next,true);else stop();
+  };
+  $('playList').onclick=()=>{
+    const track=position()>=0?current:S.tracks.find(t=>t.prev);
+    if(track)toggle(track,true);
+  };
+  $('backTrack').innerHTML=ICON.prev;
+  $('forwardTrack').innerHTML=ICON.next;
+  $('backTrack').onclick=()=>start(adjacent(-1),true);
+  $('forwardTrack').onclick=()=>start(adjacent(1),true);
+  $('toggleTrack').onclick=()=>toggle(current,queued);
+  $('endTrack').innerHTML=ICON.x;
+  $('endTrack').onclick=stop;
+  $('seek').oninput=e=>{if(Number.isFinite(au.duration))au.currentTime=Number(e.target.value)};
+  $('playingName').onclick=()=>$('tracks').children[position()]?.scrollIntoView({block:'center'});
+  $('results').onclick=e=>{
+    const b=e.target.closest('button');if(!b||b.disabled)return;
+    const id=b.closest('li').dataset.id,t=lastResults.find(x=>x.id===id);if(!t)return;
+    if(b.dataset.a==='pv'){
+      toggle(t,S.tracks.some(x=>x.id===id));
+      if(matchMedia('(max-width:850px)').matches&&b.getBoundingClientRect().bottom>document.querySelector('.burnbar').getBoundingClientRect().top){
+        b.scrollIntoView({block:'center'});
+      }
+    }
+    else if(b.dataset.a==='add'){
+      if(S.tracks.some(x=>x.id===id)||S.tracks.length>=CAP[S.m])return;
+      S.tracks.push(t);
+      if(current?.id===id)queued=true;
+      if(au.paused)blip(660,.05);
+      renderTracks(id);
+    }
+  };
+  function moveTrack(i,j,action){
+    if(j<0||j>=S.tracks.length)return;
+    const t=S.tracks[i],rows=$('tracks').children;
+    const before=[...rows].map(row=>row.getBoundingClientRect());
+    const y=scrollY;
+    [S.tracks[i],S.tracks[j]]=[S.tracks[j],S.tracks[i]];
+    renderTracks();
+    const moved=rows[j],target=moved.querySelector('[data-a="'+action+'"]');
+    (target.disabled?moved.querySelector('[data-a="'+(action==='up'?'down':'up')+'"]'):target).focus({preventScroll:true});
+    const bounds=moved.getBoundingClientRect();
+    const bottom=matchMedia('(max-width:850px)').matches?document.querySelector('.burnbar').getBoundingClientRect().top:innerHeight;
+    if(bounds.bottom>bottom||bounds.top<0){
+      moved.scrollIntoView({block:'center'});
+    }
+    if(y===scrollY&&!matchMedia('(prefers-reduced-motion:reduce)').matches){
+      for(const [from,to] of [[i,j],[j,i]]){
+        const dy=before[from].top-rows[to].getBoundingClientRect().top;
+        rows[to].animate([{transform:'translateY('+dy+'px)'},{transform:'none'}],{duration:170,easing:'cubic-bezier(.23,1,.32,1)'});
+      }
+    }
+    $('reorderStatus').textContent=t.name+'を'+(j+1)+'曲目に移動しました';
+  }
+  $('tracks').onclick=e=>{
+    const b=e.target.closest('button');if(!b||b.disabled)return;
+    const i=+b.closest('li').dataset.i,a=b.dataset.a;
+    if(a==='listen'){
+      toggle(S.tracks[i],true);
+      if(matchMedia('(max-width:850px)').matches&&b.getBoundingClientRect().bottom>document.querySelector('.burnbar').getBoundingClientRect().top){
+        b.scrollIntoView({block:'center'});
+      }
+    }
+    else if(a==='up'||a==='down')moveTrack(i,i+(a==='up'?-1:1),a);
+    else if(a==='rm'){
+      const [gone]=S.tracks.splice(i,1);
+      if(gone.id===current?.id){
+        request++;au.pause();current=null;queued=false;
+      }
+      renderTracks();
+      toast(`「${clip(gone.name,14)}」を外しました`,'元に戻す',()=>{
+        if(S.tracks.some(t=>t.id===gone.id))return;
+        if(S.tracks.length>=CAP[S.m]){toast('曲数の上限に達しています');return}
+        S.tracks.splice(Math.min(i,S.tracks.length),0,gone);renderTracks(gone.id);
+      });
+    }
+  };
+  document.querySelector('.tabs').onclick=e=>{const b=e.target.closest('button');if(!b||b.dataset.m===S.m)return;S.m=b.dataset.m;blip(500,.04);renderMedia();renderPens();renderTracks()};
+  $('pens').onclick=e=>{const b=e.target.closest('button');if(!b)return;S.c=+b.dataset.i;renderPens();preview();save()};
+  const counts=()=>{$('c-title').textContent=`${Array.from($('title').value).length} / 30`;$('c-msg').textContent=`${Array.from($('msg').value).length} / 300`};
+  F.forEach(k=>$(k).addEventListener('input',()=>{counts();preview();save()}));
+
+  /* 焼く：めったに見ない場面なので演出してよい */
+  let burning=false;
+  $('burn').onclick=()=>{
+    if(burning||!S.tracks.length)return;burning=true;stop();
+    window.tfyTracks=S.tracks.map(t=>({name:t.name,artist:t.artist}));
+    const data={s:'sp',m:S.m,t:clip($('title').value,30),to:clip($('to').value,20),fr:clip($('fr').value,20),msg:clip($('msg').value,300),c:S.c,d:today(),i:S.tracks.map(t=>t.id)};
+    const url=location.origin+location.pathname+'?g='+enc(data);
+    const M=$('burnModal');M.removeAttribute('data-closed');M.inert=false;$('make').inert=true;document.querySelector('header').inert=true;M.focus();$('share').hidden=true;$('closeBurn').hidden=true;$('link').hidden=true;$('bt').textContent='リンクを作成中…';
+    $('dye').classList.remove('paused');ctx();humStart();
+    const total=matchMedia('(prefers-reduced-motion:reduce)').matches?1:680,t0=performance.now(),dye=$('dye'),bar=$('prog');
+    const step=now=>{
+      const p=Math.max(0,Math.min((now-t0)/total,1));
+      dye.style.setProperty('--p',p.toFixed(3));bar.style.transform=`scaleX(${p})`;$('pct').textContent=Math.floor(p*100)+'%';
+      const k=Math.min(S.tracks.length,Math.floor(p*S.tracks.length)+1);
+      $('bst').textContent=p<1?`トラック ${k} / ${S.tracks.length}　${S.tracks[k-1]?.name||''}`:'';
+      if(p<1)requestAnimationFrame(step);else done();
+    };
+    requestAnimationFrame(step);
+    function done(){
+      humStop();chime();$('dye').classList.add('paused');
+      $('bt').textContent='リンクを作成しました';$('bst').textContent='編集後はリンクを作り直してください。';
+      $('link').value=url;
+      const msg=`「${data.t||'プレイリスト'}」を作ったよ`;
+      prepareShareImage(data,msg,url);
+      shareX='https://twitter.com/intent/tweet?text='+encodeURIComponent(msg)+'&url='+encodeURIComponent(url);
+      $('openGift').href=url;
+      $('share').hidden=false;$('closeBurn').hidden=false;burning=false;$('shareBtn').focus();
+    }
+  };
+  $('copy').onclick=async()=>{try{await navigator.clipboard.writeText($('link').value);toast('リンクをコピーしました')}catch(e){$('link').hidden=false;$('link').select();toast('長押しでコピーしてください')}};
+  $('link').onclick=e=>e.target.select();
+  const closeBurn=()=>{if(burning||$('burnModal').inert)return;$('burnModal').inert=true;$('make').inert=false;document.querySelector('header').inert=false;$('burnModal').setAttribute('data-closed','');$('burn').focus()};
+  $('closeBurn').onclick=closeBurn;
+  $('burnModal').onclick=e=>{if(e.target===$('burnModal'))closeBurn()};
+  document.addEventListener('keydown',e=>{if(e.key==='Escape')closeBurn()});
+
+  renderMedia();renderPens();counts();renderTracks();
+}
+}
+</script>
+</body>
+</html>
