@@ -732,7 +732,15 @@ function dz(path){
   const once=()=>timed('deezer',path,jsonp(url).then(d=>{if(d&&d.error)throw new Error(d.error.message||'deezer error');return d}));
   return once().catch(()=>new Promise(r=>setTimeout(r,1000)).then(once));
 }
-const dnorm=r=>({id:r.id,src:'dz',album:r.album?.title||'',explicit:!!r.explicit_lyrics,name:r.title||'(無題)',artist:r.artist?.name||'',art:r.album?.cover_xl||r.album?.cover_big||'',thumb:r.album?.cover_medium||r.album?.cover_small||'',prev:r.preview||'',url:r.link||('https://www.deezer.com/track/'+r.id)});
+const dnorm=r=>({at:Date.now(),id:r.id,src:'dz',album:r.album?.title||'',explicit:!!r.explicit_lyrics,name:r.title||'(無題)',artist:r.artist?.name||'',art:r.album?.cover_xl||r.album?.cover_big||'',thumb:r.album?.cover_medium||r.album?.cover_small||'',prev:r.preview||'',url:r.link||('https://www.deezer.com/track/'+r.id)});
+/* Deezer の試聴URLには期限がある。古くなったら（開きっぱなしのページなど）取り直してから鳴らす */
+const STALE=15*60*1000;
+const isStale=t=>t&&t.src==='dz'&&(!t.at||Date.now()-t.at>STALE);
+async function refreshTrack(t){
+  const d=await dz('track/'+t.id);
+  if(d&&d.preview){t.prev=d.preview;t.at=Date.now();diag('audio','track/'+t.id,'試聴URLを取り直し',performance.now())}
+  return t;
+}
 /* 曲IDのリストから曲情報を取る（同時に5件まで） */
 async function dzTracks(ids){
   const out=new Array(ids.length);let i=0;
@@ -857,7 +865,13 @@ function initGift(code){
     clearTimeout(gap);const t=tracks[i];if(!t)return;
     cur=i;setNow(t,i,animate);
     if(!t.prev){toast('この曲は試聴がありません');return}
-    au.src=t.prev;au.play().catch(()=>{});switching=false;
+    const go=()=>{if(cur!==i)return;au.src=t.prev;au.play().catch(e=>{
+      diag('audio',String(t.id),'NG '+(e&&e.name),performance.now());
+      if(t._retried||t.src!=='dz'){toast('試聴できませんでした');return}
+      t._retried=1;refreshTrack(t).then(go).catch(()=>toast('試聴できませんでした'));
+    })};
+    if(isStale(t))refreshTrack(t).catch(()=>{}).then(go);else go();
+    switching=false;
     prefetch(nextIdx(i)>=0?tracks[nextIdx(i)].prev:'');
   }
   let switching=false;
@@ -1155,17 +1169,25 @@ function initMake(){
   function stop(){
     request++;current=null;queued=false;au.pause();updatePlayer();
   }
-  function start(t,sequence){
+  function start(t,sequence,retried){
     if(!t?.prev)return;
     const token=++request;
-    if(current?.id!==t.id||au.ended)au.src=t.prev;
     current=t;queued=sequence;edged=false;
-    if(sequence)prefetch(adjacent(1)?.prev||'');
-    au.play().catch(()=>{
-      if(request!==token)return;
-      stop();toast('試聴できませんでした');
-    });
     updatePlayer();
+    const go=()=>{
+      if(request!==token)return;
+      if(au.src!==t.prev||au.ended)au.src=t.prev;
+      if(sequence)prefetch(adjacent(1)?.prev||'');
+      au.play().catch(e=>{
+        if(request!==token)return;
+        diag('audio',String(t.id),'NG '+(e&&e.name),performance.now());
+        // 期限切れのURLだった可能性があるので、1回だけ取り直して再挑戦
+        if(!retried&&t.src==='dz')refreshTrack(t).then(()=>{if(request===token)start(t,sequence,true)}).catch(()=>{stop();toast('試聴できませんでした')});
+        else{stop();toast('試聴できませんでした')}
+      });
+      updatePlayer();
+    };
+    if(isStale(t))refreshTrack(t).catch(()=>{}).then(go);else go();
   }
   function toggle(t,sequence){
     if(t.id===current?.id&&!au.paused){
