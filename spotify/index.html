@@ -96,15 +96,16 @@ header{display:flex;align-items:center;justify-content:space-between;gap:12px;ma
 /* --- ポータブルプレーヤー（オリジナル形状：十字キー） --- */
 .player{--s:min(58vw,230px);width:var(--s);aspect-ratio:.58;border-radius:calc(var(--s)*.12);background:var(--body,#f4f5f7);position:relative;flex-shrink:0;transform:rotate(-4deg);
   box-shadow:inset 0 2px 0 rgba(255,255,255,.7),inset 0 -6px 12px rgba(0,0,0,.1),0 22px 30px -12px rgba(40,20,0,.6);padding:calc(var(--s)*.09);display:grid;grid-template-rows:auto 1fr;gap:calc(var(--s)*.07)}
-.screen{background:#141821;border-radius:calc(var(--s)*.05);aspect-ratio:1.05;color:#e9ecff;padding:10px;display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:6px;overflow:hidden;box-shadow:inset 0 0 0 3px rgba(0,0,0,.25)}
-.screen .bar{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:11px}
+/* 画面は正方形。ジャケットを画面いっぱいに出し、文字は上下に重ねる */
+.screen{position:relative;background:#141821;border-radius:calc(var(--s)*.05);aspect-ratio:1;color:#fff;overflow:hidden;box-shadow:inset 0 0 0 3px rgba(0,0,0,.25)}
+.screen .bar{position:absolute;left:0;right:0;top:0;z-index:1;display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:11px;padding:9px 10px 18px;background:linear-gradient(rgba(10,12,18,.75),rgba(10,12,18,0));text-shadow:0 1px 2px rgba(0,0,0,.5)}
 .screen .bar .pl-t{font-weight:700;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;opacity:.95}
 .screen .bar #pPos{flex-shrink:0;opacity:.6}
 /* ジャケットは正方形のまま、画面の高さに合わせて中央に置く（上下が切れないように） */
-.screen .art{border-radius:6px;background:#2a2f3d center/cover no-repeat;aspect-ratio:1;height:100%;width:auto;max-width:100%;justify-self:center;min-height:0}
-.screen .np{font-size:12px;line-height:1.35;overflow:hidden}
+.screen .art{position:absolute;inset:0;background:#2a2f3d center/cover no-repeat}
+.screen .np{position:absolute;left:0;right:0;bottom:0;z-index:1;font-size:12px;line-height:1.35;overflow:hidden;padding:22px 10px 9px;background:linear-gradient(rgba(10,12,18,0),rgba(10,12,18,.85));text-shadow:0 1px 2px rgba(0,0,0,.5)}
 .screen .np b,.screen .np span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.screen .np span{opacity:.65}
+.screen .np span{opacity:.8}
 .pad{width:74%;aspect-ratio:1;margin:auto;display:grid;grid-template:1fr 1fr 1fr/1fr 1fr 1fr}
 .pad>*{display:grid;place-items:center;color:color-mix(in srgb,var(--body,#f4f5f7) 35%,#000);min-width:44px;min-height:44px;
   background:color-mix(in srgb,var(--body,#f4f5f7) 86%,#000);box-shadow:inset 0 -2px 0 rgba(0,0,0,.12)}
@@ -298,6 +299,8 @@ textarea:focus{background-color:rgba(255,226,122,.12)}
 /* Spotify の埋め込みプレーヤー（見えている必要がある） */
 .spembed{flex:1 1 100%;width:100%;min-height:80px;border-radius:12px;overflow:hidden;background:rgba(0,0,0,.25)}
 .spembed iframe{display:block;width:100%;height:80px;border:0}
+.spembed.needtap{box-shadow:0 0 0 3px var(--hl);animation:tapme 1.2s ease-in-out infinite}
+@keyframes tapme{50%{box-shadow:0 0 0 6px rgba(255,226,122,.35)}}
 /* 開封したとき最初に1回だけ出る手紙 */
 .letterpop{width:min(440px,100%);display:grid;gap:18px;justify-items:center;
   transition:transform 450ms var(--ease-out),opacity 450ms var(--ease-out)}
@@ -514,7 +517,8 @@ header{max-width:1140px;padding:24px 32px 10px}
  #preview{height:208px}
  #preview .case{--s:174px}
  #preview .player{--s:105px}
- #preview .screen{padding:5px;gap:2px}
+ #preview .screen .bar{padding:5px 6px 12px}
+ #preview .screen .np{padding:14px 6px 5px}
  #preview .np,#preview .bar{font-size:9px}
  .tabs{padding:3px}
  .tabs button{min-width:106px}
@@ -629,7 +633,8 @@ header{max-width:1140px;padding:24px 32px 10px}
  .desk{padding-top:18px}
  #preview{height:244px}
  #preview .player{--s:126px}
- #preview .screen{padding:6px;gap:3px}
+ #preview .screen .bar{padding:6px 7px 12px}
+ #preview .screen .np{padding:14px 7px 6px}
  #preview .np{font-size:10px}
 }
 @media(max-width:850px){
@@ -763,6 +768,7 @@ async function spTracks(ids){
 }
 
 /* Spotify の埋め込みプレーヤーを、<audio> と同じ使い方で操作できるようにする */
+const IOS=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 const SP=(()=>{
   let host=null,ctl=null,api=null,loading=null,uri='',pendingPlay=false,st={paused:true,pos:0,dur:0},ended=false,hintT=0;
   const ev={};
@@ -785,7 +791,7 @@ const SP=(()=>{
         c.addListener('playback_update',e=>{
           const d=e.data||{},was=st.paused,last=st.pos;
           st={paused:!!d.isPaused,pos:(d.position||0)/1000,dur:(d.duration||0)/1000};
-          if(was&&!st.paused){clearTimeout(hintT);ended=false;fire('play')}
+          if(was&&!st.paused){clearTimeout(hintT);host&&host.classList.remove('needtap');ended=false;fire('play')}
           if(!was&&st.paused){
             // 曲の終わりで止まったら ended として扱う
             if(st.dur&&(Math.max(last,st.pos)>=st.dur-1.2||st.pos===0&&last>st.dur-2)){ended=true;fire('pause');fire('ended')}else fire('pause');
@@ -800,7 +806,7 @@ const SP=(()=>{
     get src(){return uri},
     set src(v){uri=v;ended=false;st={paused:true,pos:0,dur:0};if(ctl)ctl.loadUri(v)},
     play(){
-      const go=c=>{c.play();clearTimeout(hintT);hintT=setTimeout(()=>{if(st.paused)toast('Spotify のプレーヤーの ▶ を押してください')},2500)};
+      const go=c=>{c.play();clearTimeout(hintT);hintT=setTimeout(()=>{if(st.paused){host&&host.classList.add('needtap');toast('Spotify のプレーヤーの ▶ を押してください')}},IOS?700:2500)};
       if(ctl){go(ctl);return Promise.resolve()}
       return create(uri).then(go);
     },
