@@ -88,7 +88,7 @@ header{display:flex;align-items:center;justify-content:space-between;gap:12px;ma
     conic-gradient(from 40deg,#e9ebef,#ffffff 12%,#d3d8e0 25%,#f4eefc 38%,#e4f7f1 50%,#ffffff 62%,#d8dde6 75%,#fbf3e2 88%,#e9ebef);
   -webkit-mask:radial-gradient(circle,transparent 0 6.5%,#000 6.8%);mask:radial-gradient(circle,transparent 0 6.5%,#000 6.8%);position:relative}
 .disc .hand{position:absolute;inset:0;font-family:var(--hand);color:var(--pen,#1d1d1f)}
-.disc .t{position:absolute;left:50%;top:18%;width:64%;transform:translateX(-50%) rotate(-3deg);text-align:center;font-size:calc(var(--d)*.095);line-height:1.15;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.disc .t{position:absolute;left:50%;top:15%;width:66%;transform:translateX(-50%) rotate(-3deg);text-align:center;font-size:calc(var(--d)*var(--tf,.095));line-height:1.15;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 .disc .w{position:absolute;left:50%;bottom:17%;width:62%;transform:translateX(-50%) rotate(2deg);text-align:center;font-size:calc(var(--d)*.058);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .disc .d{position:absolute;left:0;right:0;bottom:29%;text-align:center;font-size:calc(var(--d)*.048);opacity:.8}
 .ghost{opacity:.3}
@@ -99,7 +99,8 @@ header{display:flex;align-items:center;justify-content:space-between;gap:12px;ma
 /* 画面は正方形。ジャケットを画面いっぱいに出し、文字は上下に重ねる */
 .screen{position:relative;background:#141821;border-radius:calc(var(--s)*.05);aspect-ratio:1;color:#fff;overflow:hidden;box-shadow:inset 0 0 0 3px rgba(0,0,0,.25)}
 .screen .bar{position:absolute;left:0;right:0;top:0;z-index:1;display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:11px;padding:9px 10px 18px;background:linear-gradient(rgba(10,12,18,.75),rgba(10,12,18,0));text-shadow:0 1px 2px rgba(0,0,0,.5)}
-.screen .bar .pl-t{font-weight:700;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;opacity:.95}
+.screen .bar .pl-t{font-weight:700;font-size:12px;line-height:1.3;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;opacity:.95}
+#preview .screen .bar .pl-t{font-size:10px}
 .screen .bar #pPos{flex-shrink:0;opacity:.6}
 /* ジャケットは正方形のまま、画面の高さに合わせて中央に置く（上下が切れないように） */
 .screen .art{position:absolute;inset:0;background:#2a2f3d center/cover no-repeat}
@@ -761,8 +762,10 @@ const safeColor=(c,list)=>list.includes(c)?c:list[0];
 
 /* ---------- 机の上の小物 ---------- */
 const today=()=>{const d=new Date();return `${d.getFullYear()}.${d.getMonth()+1}.${d.getDate()}`};
+/* 長いタイトルほど文字を小さく（ディスクの穴にかからないように） */
+const tf=t=>{const n=Array.from(t||'').length;return n<=10?.095:n<=16?.075:n<=22?.062:.052};
 function caseHTML(o,spin){return `<div class="case"><div class="disc ${spin||''}" style="--pen:${o.pen}"><div class="hand">
-  <div class="t">${o.title?esc(o.title):'<span class="ghost">タイトル</span>'}</div>
+  <div class="t" style="--tf:${tf(o.title)}">${o.title?esc(o.title):'<span class="ghost">タイトル</span>'}</div>
   <div class="d num">${esc(o.date||today())}</div>
   <div class="w">${[o.to,o.fr].filter(Boolean).map(esc).join('　')}</div></div></div></div>`}
 function playerHTML(o){
