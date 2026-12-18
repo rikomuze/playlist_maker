@@ -178,7 +178,7 @@ textarea:focus{background-color:rgba(255,226,122,.12)}
       <p class="hint" id="shint" role="status"></p><button type="button" id="fold" hidden aria-controls="results">結果を閉じる</button>
       <input type="search" hidden id="refine" aria-label="検索結果を絞り込む" placeholder="曲名・アルバム名で絞り込み" autocomplete="off">
       <ul class="list" id="results" aria-label="検索結果"></ul>
-      <p class="credit">曲の検索と再生には <a href="https://www.spotify.com/" target="_blank" rel="noopener">Spotify</a> を利用しています。Spotify にログインしていないブラウザでは30秒の試聴になります。</p>
+      <p class="credit">曲の検索と再生には <a href="https://www.spotify.com/" target="_blank" rel="noopener">Spotify</a> を利用しています。どの曲も30秒ずつ流れます。</p>
     </div>
 
     <div class="paper sheet card">
@@ -402,7 +402,7 @@ textarea:focus{background-color:rgba(255,226,122,.12)}
       </div>
     </div>
     <div class="endnote">
-      <p class="lead">Spotify にログインすると、フルで聴けます。</p>
+      <p class="lead">気に入った曲は、Spotify で最後まで聴けます。</p>
       <a class="am" id="gfull2" target="_blank" rel="noopener" aria-label="Spotify で開く（新しいタブ）"><span class="amtext">Spotify で開く ↗</span></a>
       <p class="credit">曲の情報と再生には <a href="https://www.spotify.com/" target="_blank" rel="noopener">Spotify</a> を利用しています。</p>
       <a class="pill light" href="./">プレイリストを作る</a>
@@ -768,6 +768,7 @@ async function spTracks(ids){
 }
 
 /* Spotify の埋め込みプレーヤーを、<audio> と同じ使い方で操作できるようにする */
+const CLIP=30; // 1曲あたりの秒数
 const IOS=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 const SP=(()=>{
   let host=null,ctl=null,api=null,loading=null,uri='',pendingPlay=false,st={paused:true,pos:0,dur:0},ended=false,hintT=0;
@@ -790,7 +791,9 @@ const SP=(()=>{
         c.addListener('ready',()=>res(c));
         c.addListener('playback_update',e=>{
           const d=e.data||{},was=st.paused,last=st.pos;
-          st={paused:!!d.isPaused,pos:(d.position||0)/1000,dur:(d.duration||0)/1000};
+          // ログインしていてフルで聴ける人も、1曲30秒で次へ（手軽さのため長さをそろえる）
+          st={paused:!!d.isPaused,pos:Math.min((d.position||0)/1000,CLIP),dur:Math.min((d.duration||0)/1000,CLIP)};
+          if(!st.paused&&st.dur&&(d.position||0)/1000>=CLIP){ctl.pause();st.paused=true;ended=true;fire('timeupdate');fire('pause');fire('ended');return}
           if(was&&!st.paused){clearTimeout(hintT);host&&host.classList.remove('needtap');ended=false;fire('play')}
           if(!was&&st.paused){
             // 曲の終わりで止まったら ended として扱う
